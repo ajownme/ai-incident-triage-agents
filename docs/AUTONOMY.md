@@ -53,7 +53,7 @@ non-idempotent deployment (S05-B) and on schema failures (S06-A), and the guards
 truth. They stand in for the human-verified outcomes a real rollout would need.
 
 ### Chunked replay (added after the live run)
-The live S05-A outage left 7,401 dead letters, over the 5,000-event cap, so the first version
+The live S05-A outage left 7,401 dead letters (it hit while a backlog was draining, so ~5,000 failed in the first ~10 s), over the 5,000-event cap, so the first version
 blocked a correct replay. The cap now applies **per chunk**: `batch_size_under_cap` passes when the
 backlog fits in at most `Policy.max_chunks` (4) chunks of `Policy.max_batch` (5,000). A bigger backlog
 still goes to a human. During execution the kill switch is re-checked before every chunk

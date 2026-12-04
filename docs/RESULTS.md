@@ -123,8 +123,8 @@ Replay is recommend-only until 50 verified incidents promote it. The guards then
 0.99-confidence wrong recommendation on S05-B (non-idempotent) and S06-A (schema failure), the kill
 switch blocks everything, and four wrong outcomes demote the action again.
 
-**Live finding:** the live S05-A left **7,401** dead letters, against 480 synthetic, above the 5,000
-batch cap, so the first executor **blocked** a correct replay. Fixed on 2026-12-04 by chunked replay,
+**Live finding:** the live S05-A left **7,401** dead letters, against 480 synthetic: about 5,000 of them in the first ~10 s, because the outage hit while the consumer was draining a backlog, and every in-flight event failed at once.
+That is above the 5,000 batch cap, so the first executor **blocked** a correct replay. Fixed on 2026-12-04 by chunked replay,
 not a higher cap. The live snapshot now gives `dry_run (2 chunk(s): 5000+2401)`.
 
 ## 6. Answer-key change log

@@ -73,7 +73,8 @@ S10 scenarios `capacity_saturation` (live false-positive rate 1.000, synthetic 0
 [RESULTS.md, section 2](RESULTS.md#2-synthetic-and-live-side-by-side-verified).
 
 **Guards meet real volumes.** The synthetic S05-A dead-letter queue held 480 events; live it held
-7,401 after a 240 s outage at the live event rate. The replay guard's 5,000-event batch cap would
+7,401 after a 240 s outage: about 5,000 of them in the first ~10 s, because the outage hit while the consumer was draining a backlog, and every in-flight event failed at once. (S05-B, with no backlog, reached 2,410 at a steady
+~10/s.) The replay guard's 5,000-event batch cap would
 block the automatic replay even though the diagnosis was right. Limits written against synthetic
 volumes need re-deriving from the platform's real throughput. Here the right change was chunked
 replay, not a bigger cap. The executor now replays in chunks of at most 5,000, with a budget of 4
