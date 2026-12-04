@@ -1,41 +1,37 @@
-.PHONY: install install-all test snapshots eval eval-naive eval-llm lint infra-up apps-up down register-cdc fault-smoke
+.PHONY: install install-all test lint eval eval-naive eval-live eval-llm report robustness autonomy-demo data-verify
 
 install:
 	pip install -e ".[dev]"
 
 install-all:
-	pip install -e ".[dev,agent,services]"
+	pip install -e ".[dev,agent]"
 
 test:
 	pytest -q
 
-snapshots:
-	triage-lab gen-snapshots
-
-eval: snapshots
-	triage-lab eval --agent rules
-
-eval-naive: snapshots
-	triage-lab eval --agent naive
-
-eval-llm: snapshots
-	triage-lab eval --agent llm
-
 lint:
 	ruff check src tests scripts
 
-infra-up:
-	docker compose up -d legacy-db modern-db activemq kafka connect
+eval:
+	triage-agents eval --agent rules-v2
 
-apps-up:
-	docker compose --profile apps up -d --build
+eval-naive:
+	triage-agents eval --agent naive
 
-down:
-	docker compose --profile apps down -v
+eval-live:
+	triage-agents eval --agent rules-v2 --snapshots data/v1/snapshots-live --label live
 
-register-cdc:
-	curl -s -X POST -H "Content-Type: application/json" --data @infra/debezium/legacy-connector.json http://localhost:8083/connectors
+eval-llm:
+	triage-agents eval --agent llm
 
-fault-smoke:     # live stack must be up with CDC registered; ~45 min
-	bash scripts/fault_smoke.sh results/fault-smoke.phases
-	python scripts/phase_report.py results/fault-smoke.phases
+report:
+	triage-agents report
+
+robustness:
+	triage-agents robustness --agent rules-v2
+
+autonomy-demo:
+	triage-agents autonomy-demo --snapshots data/v1/snapshots-live
+
+data-verify:
+	python scripts/fetch_data.py --verify 1

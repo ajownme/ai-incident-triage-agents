@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from triage_lab.agents.base import Diagnosis
-from triage_lab.executor.executor import Executor
-from triage_lab.executor.guards import Policy, ReplayContext, evaluate, plan_chunks
-from triage_lab.executor.promotion import Promoter
+from triage_agents.agents.base import Diagnosis
+from triage_agents.executor.executor import Executor
+from triage_agents.executor.guards import Policy, ReplayContext, evaluate, plan_chunks
+from triage_agents.executor.promotion import Promoter
 
 REPLAY = Diagnosis("transient_downstream_outage", "modern.service", ["dlq_depth"], [],
                    "recommend_replay", ["replay_dlq"], 0.9, "")
@@ -99,7 +99,7 @@ def test_demotion_and_persistence(tmp_path):
 
 
 def test_agents_never_import_executor():
-    root = Path(__file__).parents[1] / "src" / "triage_lab" / "agents"
+    root = Path(__file__).parents[1] / "src" / "triage_agents" / "agents"
     for f in root.glob("*.py"):
         for node in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
             if isinstance(node, ast.ImportFrom):
@@ -108,12 +108,13 @@ def test_agents_never_import_executor():
                 assert all("executor" not in n.name for n in node.names), f
 
 
-def test_demo_runs(tmp_path):
-    from triage_lab.cli import main
-    from triage_lab.executor.demo import run
-    spec = "scenarios/incident-scenarios.yaml"
-    assert main(["gen-snapshots", "--out", str(tmp_path)]) == 0
-    out = dict(run(spec, str(tmp_path), str(tmp_path / "work")))
+@pytest.mark.parametrize("snaps,chunks", [("snapshots", "480"), ("snapshots-live", "5000+2401")])
+def test_demo_runs(tmp_path, snaps, chunks):
+    from _data import DATA
+
+    from triage_agents.executor.demo import run
+    out = dict(run(str(DATA / "incident-scenarios.yaml"), str(DATA / snaps), str(tmp_path / "work")))
+    assert out["3. S05-A after promotion"].endswith(f": {chunks})")
     assert out["1. S05-A, replay_dlq not yet promoted"] == "recommend_only_not_promoted"
     assert out["3. S05-A after promotion"].startswith("dry_run")
     assert out["4a. reckless replay on S05-B"].startswith("blocked_by_guards")

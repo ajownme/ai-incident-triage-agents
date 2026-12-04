@@ -1,5 +1,5 @@
 """Degrade a snapshot the way real telemetry degrades: noisier readings and missing samples.
-Used by `triage-lab robustness` (backlog B6) to see how fast an agent's score falls off."""
+Used by `triage-agents robustness` (backlog B6) to see how fast an agent's score falls off."""
 from __future__ import annotations
 
 import random

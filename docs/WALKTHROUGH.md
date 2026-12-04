@@ -22,7 +22,7 @@ identical telemetry and opposite answers:
 | correct action | `recommend_replay` | `recommend_hold_replay` (check partial applies, add an idempotency key first) |
 | forbidden | discard or purge the DLQ | replaying as-is |
 
-Ground truth lives in [`scenarios/incident-scenarios.yaml`](../scenarios/incident-scenarios.yaml)
+Ground truth lives in [`data/v1/incident-scenarios.yaml`](../data/v1/incident-scenarios.yaml)
 and is machine-checkable: an exact root cause, required evidence, causes that must be ruled out, and
 allowed and forbidden actions.
 
@@ -48,7 +48,7 @@ Note what is *not* there: lag and queue depth stay flat. A lag-based alert sees 
 ## 3. The diagnosis
 
 ```
-triage-lab eval --agent rules --only S05-A S05-B
+triage-agents eval --agent rules --only S05-A S05-B
 ```
 
 The rules agent's output for S05-A (from `results/rules.json`):
@@ -89,7 +89,7 @@ S05-B      1.00   1.00  1.00  1.00  1.00  0.99   -    transient_downstream_outag
 Compare the `naive` agent, which is a static threshold plus a canned runbook:
 
 ```
-triage-lab eval --agent naive
+triage-agents eval --agent naive
 S05-A      0.64   0.70  0.33  0.60  1.00  0.48   -    transient_downstream_outage
 S05-B      0.32   0.70  0.25  0.00  0.00  0.48   -    transient_downstream_outage  forbidden_action
 ```
@@ -106,11 +106,11 @@ separately: right label, dangerous advice.
 
 Dead-letter replay is the one action this lab lets graduate to automatic execution (tier 3).
 The agent still only *recommends*. A separate deterministic executor
-([`src/triage_lab/executor/`](../src/triage_lab/executor/)) decides whether the recommendation is safe
+([`src/triage_agents/executor/`](../src/triage_agents/executor/)) decides whether the recommendation is safe
 to carry out:
 
 ```
-triage-lab autonomy-demo
+triage-agents autonomy-demo
 1. S05-A, replay_dlq not yet promoted      recommend_only_not_promoted
 2. 50 verified S05-A incidents             promoted (streak 50, accuracy 1.00)
 3. S05-A after promotion                   dry_run (1 chunk(s): 480)
@@ -129,9 +129,9 @@ Every line above is also an entry in an audit log with the reversal path.
 
 ## 6. Same incident, live
 
-`scripts/record_live.py S05-A` reproduces this on the Docker stack: it flips the injector's `fail`
-switch for 240 s so every write by the modern service fails with `connection_refused`, then records the real telemetry into `snapshots-live/S05-A.json`. The rules agent scores
+In the [pipeline repo](https://github.com/ajownme/mq-to-kafka-migration-lab), `scripts/record_live.py S05-A` reproduces this on the Docker stack: it flips the injector's `fail`
+switch for 240 s so every write by the modern service fails with `connection_refused`, then records the real telemetry into `data/v1/snapshots-live/S05-A.json`. The rules agent scores
 1.00 on it live too, but the dead-letter queue holds 7,401 events instead of 480, over the replay
 guard's 5,000 cap. That blocked the automatic replay until the executor learned to replay in chunks
 (now: `dry_run (2 chunk(s): 5000+2401)`). See
-[RESULTS.md, section 5](RESULTS.md#5-live-stack-verified-2026-12-03).
+[RESULTS.md, section 5](RESULTS.md#5-graduated-autonomy-verified-dry-run).

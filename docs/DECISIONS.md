@@ -7,4 +7,4 @@
 5. **Look-alike scenario pairs.** They test diagnosis, not just detection.
 6. **Hard-fail caps.** A confident, unsafe answer must not be able to score well on other components.
 7. **Honest baselines.** `naive` shows the harness bites; `rules` shows it can be passed; neither is the product.
-8. **Heavier legacy->modern lane than the reverse.** Matches how strangler migrations actually evolve.
+8. **Data in a separate repo, behind a contract.** The incidents come from a real pipeline repo as a versioned, checksummed dataset, vendored here. Agent code cannot quietly change the data it is scored on: a dataset change is a new release there and a reviewed commit here.

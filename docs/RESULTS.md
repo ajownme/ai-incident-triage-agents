@@ -2,7 +2,7 @@
 
 Every number on this page comes from a command in this repo, listed with its table, and rerunning
 the command reproduces it. Synthetic snapshots are generated deterministically, so those numbers are
-exact. Live numbers depend on the machine (see [SETUP.md](SETUP.md)) and are labeled with the date
+exact. Live numbers depend on the machine (see the pipeline repo's [SETUP.md](https://github.com/ajownme/mq-to-kafka-migration-lab/blob/main/docs/SETUP.md)) and are labeled with the date
 and hardware they were recorded on.
 
 **Verified** means produced by the command shown. Nothing on this page is an estimate.
@@ -17,16 +17,16 @@ result has silently disappeared.
 |---|---|
 | `naive` | static thresholds + canned runbooks: proves the harness punishes unsafe actions |
 | `rules` (v1) | signature-based differential diagnosis, written against the synthetic S01-S05 |
-| `rules-v2` | v1 with exactly two signatures rewritten after the live run: write burst (either lag signal) and capacity (throttle **plus** rising load or a growing queue). Everything else unchanged ([source](../src/triage_lab/agents/rules_v2.py)) |
+| `rules-v2` | v1 with exactly two signatures rewritten after the live run: write burst (either lag signal) and capacity (throttle **plus** rising load or a growing queue). Everything else unchanged ([source](../src/triage_agents/agents/rules_v2.py)) |
 | `llm` | written, never run against the real API (needs a key, B2) |
 
 ## 2. Synthetic and live, side by side (verified)
 
 ```
-triage-lab gen-snapshots
-triage-lab eval --agent <naive|rules|rules-v2>
-triage-lab eval --agent <naive|rules|rules-v2> --snapshots snapshots-live --label live
-triage-lab report            # -> results/REPORT.md
+python scripts/fetch_data.py --verify 1   # vendored dataset data/v1
+triage-agents eval --agent <naive|rules|rules-v2>
+triage-agents eval --agent <naive|rules|rules-v2> --snapshots data/v1/snapshots-live --label live
+triage-agents report            # -> results/REPORT.md
 ```
 
 | agent | data | written-for (6) | held-out | false-positive rate | miss rate | hard fails |
@@ -78,8 +78,8 @@ Per scenario:
 ## 3. Robustness to noisy telemetry (verified, synthetic)
 
 ```
-triage-lab robustness --agent rules       # 5 seeds per level
-triage-lab robustness --agent rules-v2
+triage-agents robustness --agent rules       # 5 seeds per level
+triage-agents robustness --agent rules-v2
 ```
 
 | noise | dropped samples | rules v1 mean | rules-v2 mean | what degrades (v2) |
@@ -91,7 +91,7 @@ triage-lab robustness --agent rules-v2
 | 0.00 | 0.30 | 0.685 | 0.763 | nothing: the rules read trends, not every sample |
 | 0.25 | 0.10 | 0.660 | 0.716 | S03 0.76, S04 0.84, S10-B 0.68 |
 
-Noise is multiplicative per sample (`telemetry/perturb.py`). Threshold rules are brittle where a
+Noise is multiplicative per sample (`src/triage_agents/telemetry/perturb.py`). Threshold rules are brittle where a
 signal sits near a threshold: S04's intermittent lock waits, and S03's load slope. Gaps in the data
 do not hurt them. (v1's S10-B *rises* with noise, from 0.23 to 0.57, most likely because noise knocks the
 pinned throttle under its threshold. Getting a benign answer by luck is not robustness.)
@@ -114,11 +114,11 @@ controls, and v1's throttle-only warning no longer counts.
 ## 5. Graduated autonomy (verified, dry run)
 
 ```
-triage-lab autonomy-demo
-triage-lab autonomy-demo --snapshots snapshots-live
+triage-agents autonomy-demo
+triage-agents autonomy-demo --snapshots data/v1/snapshots-live
 ```
 
-Full output in [AUTONOMY.md](AUTONOMY.md#triage-lab-autonomy-demo-synthetic-snapshots-dry-run).
+Full output in [AUTONOMY.md](AUTONOMY.md#triage-agents-autonomy-demo-synthetic-snapshots-dry-run).
 Replay is recommend-only until 50 verified incidents promote it. The guards then block a
 0.99-confidence wrong recommendation on S05-B (non-idempotent) and S06-A (schema failure), the kill
 switch blocks everything, and four wrong outcomes demote the action again.
@@ -153,13 +153,13 @@ or edited.
 ## 7. Live recording details
 
 ```
-python scripts/record_live.py            # 10 scenarios, ~3.5 h, writes snapshots-live/
+# in the pipeline repo: python scripts/record_live.py   (10 scenarios, ~3.5 h)
 ```
 
 Recorded 2026-12-03 on one machine: Windows 11, Docker Desktop on WSL 2, 8 logical CPUs, a slow HDD
-(see [SETUP.md](SETUP.md)), bridge capped at 0.15 CPU. One recording per scenario: no repeat runs,
-so there is no spread yet. Snapshots are committed in `snapshots-live/` (log:
-`snapshots-live/RECORDING.log`), so every live score here reproduces without Docker.
+(see the pipeline repo's [SETUP.md](https://github.com/ajownme/mq-to-kafka-migration-lab/blob/main/docs/SETUP.md)), bridge capped at 0.15 CPU. One recording per scenario: no repeat runs,
+so there is no spread yet. They are vendored here in `data/v1/snapshots-live/` (log:
+`data/v1/snapshots-live/RECORDING.log`), so every live score here reproduces without Docker.
 
 ## 8. Not measured yet
 

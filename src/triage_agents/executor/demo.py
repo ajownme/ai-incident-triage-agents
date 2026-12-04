@@ -1,4 +1,4 @@
-"""`triage-lab autonomy-demo`: the graduated-autonomy lifecycle for dead-letter replay, end to end,
+"""`triage-agents autonomy-demo`: the graduated-autonomy lifecycle for dead-letter replay, end to end,
 with the rules agent on the dead-letter snapshots. Dry run: nothing is replayed anywhere.
 
 1. replay_dlq starts recommend-only.

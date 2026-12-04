@@ -1,5 +1,6 @@
-from triage_lab.telemetry.perturb import perturb
-from triage_lab.telemetry.synth import gen_s01
+from _data import gen_s01
+
+from triage_agents.telemetry.perturb import perturb
 
 
 def test_perturb_is_deterministic_and_keeps_first_sample():

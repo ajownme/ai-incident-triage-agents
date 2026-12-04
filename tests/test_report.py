@@ -1,4 +1,4 @@
-from triage_lab.evals.report import metrics
+from triage_agents.evals.report import metrics
 
 TRUTH = {"S01": {"root_cause": "producer_burst", "expected_action_class": "recommend_fix"},
          "S10-A": {"root_cause": "benign", "expected_action_class": "no_action"},

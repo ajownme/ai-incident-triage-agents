@@ -1,2 +1,4 @@
-# LF everywhere: files are used inside Linux containers and CI, even when edited on Windows.
+# LF everywhere: files are used in Linux CI, even when edited on Windows.
 * text=auto eol=lf
+# The vendored dataset is checksummed (data/v1/MANIFEST.json): keep its bytes exactly.
+data/** -text

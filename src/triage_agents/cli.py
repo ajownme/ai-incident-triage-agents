@@ -6,21 +6,14 @@ import sys
 from pathlib import Path
 
 from .evals.runner import mean_score, run_eval
-from .evals.scenarios import expand, load_spec, snapshot_name
+from .evals.scenarios import load_spec
 from .telemetry.perturb import perturb
-from .telemetry.record import record_snapshot
-from .telemetry.synth import generate
 
-DEFAULT_SCENARIOS = "scenarios/incident-scenarios.yaml"
-
-
-def cmd_gen_snapshots(a: argparse.Namespace) -> int:
-    for scn in expand(load_spec(a.scenarios)):
-        snap = generate(scn["base_id"], scn.get("facts") or None, scn["id"])
-        snap.scenario_id = scn["id"]
-        snap.save(Path(a.out) / snapshot_name(scn))
-        print(f"wrote {Path(a.out) / snapshot_name(scn)}  ({len(snap.samples)} samples)")
-    return 0
+# The incident dataset (scenarios + snapshots) is produced by the companion pipeline repo and
+# vendored here at a pinned release: data/v1 (see data/README.md, scripts/fetch_data.py).
+DATA = "data/v1"
+DEFAULT_SCENARIOS = f"{DATA}/incident-scenarios.yaml"
+DEFAULT_SNAPSHOTS = f"{DATA}/snapshots"
 
 
 def _make_agent(name: str, scenarios: str):
@@ -85,16 +78,6 @@ def cmd_robustness(a: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_record(a: argparse.Namespace) -> int:
-    facts = dict(kv.split("=", 1) for kv in a.fact or [])
-    for k, v in facts.items():                     # --fact consumer_idempotent=false -> bool
-        facts[k] = {"true": True, "false": False}.get(v.lower(), v)
-    snap = record_snapshot(a.inputs, a.scenario, facts, since=a.since, until=a.until)
-    snap.save(a.out)
-    print(f"wrote {a.out} ({len(snap.samples)} samples)")
-    return 0
-
-
 def cmd_report(a: argparse.Namespace) -> int:
     from .evals.report import build
     text = build(a.results, a.scenarios)
@@ -111,18 +94,13 @@ def cmd_autonomy_demo(a: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="triage-lab")
+    p = argparse.ArgumentParser(prog="triage-agents")
     sub = p.add_subparsers(dest="cmd", required=True)
-
-    g = sub.add_parser("gen-snapshots", help="generate synthetic replay snapshots")
-    g.add_argument("--scenarios", default=DEFAULT_SCENARIOS)
-    g.add_argument("--out", default="snapshots")
-    g.set_defaults(fn=cmd_gen_snapshots)
 
     e = sub.add_parser("eval", help="score an agent against the scenarios")
     e.add_argument("--agent", choices=["naive", "rules", "rules-v2", "llm"], default="rules")
     e.add_argument("--scenarios", default=DEFAULT_SCENARIOS)
-    e.add_argument("--snapshots", default="snapshots")
+    e.add_argument("--snapshots", default=DEFAULT_SNAPSHOTS)
     e.add_argument("--results", default="results")
     e.add_argument("--only", nargs="*")
     e.add_argument("--fail-under", type=float)
@@ -132,19 +110,10 @@ def main(argv: list[str] | None = None) -> int:
     rb = sub.add_parser("robustness", help="score an agent under noise and dropped samples")
     rb.add_argument("--agent", choices=["naive", "rules", "rules-v2", "llm"], default="rules")
     rb.add_argument("--scenarios", default=DEFAULT_SCENARIOS)
-    rb.add_argument("--snapshots", default="snapshots")
+    rb.add_argument("--snapshots", default=DEFAULT_SNAPSHOTS)
     rb.add_argument("--only", nargs="*")
     rb.add_argument("--seeds", type=int, default=5)
     rb.set_defaults(fn=cmd_robustness)
-
-    r = sub.add_parser("record", help="turn live telemetry JSONL into a replay snapshot")
-    r.add_argument("inputs", nargs="+")
-    r.add_argument("--scenario", required=True)
-    r.add_argument("--out", required=True)
-    r.add_argument("--fact", action="append", help="key=value static fact, repeatable")
-    r.add_argument("--since", type=float, help="unix ts: start of the window, becomes t_s=0")
-    r.add_argument("--until", type=float, help="unix ts: end of the window (exclusive)")
-    r.set_defaults(fn=cmd_record)
 
     rp = sub.add_parser("report", help="metrics over saved eval results -> REPORT.md")
     rp.add_argument("--scenarios", default=DEFAULT_SCENARIOS)
@@ -154,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
 
     d = sub.add_parser("autonomy-demo", help="graduated autonomy for DLQ replay (dry run)")
     d.add_argument("--scenarios", default=DEFAULT_SCENARIOS)
-    d.add_argument("--snapshots", default="snapshots")
+    d.add_argument("--snapshots", default=DEFAULT_SNAPSHOTS)
     d.add_argument("--out", default="results/autonomy")
     d.set_defaults(fn=cmd_autonomy_demo)
 

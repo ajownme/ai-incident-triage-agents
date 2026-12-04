@@ -36,7 +36,7 @@ reports an incident loses points here, which a lead-time score alone cannot do.
 ## Limitations (read before quoting any number)
 1. **Self-fulfilling in-sample.** Generators and the rules agents share an author. rules-v2 scores
    1.000 on the six scenarios v1 was written against and 0.479 on the five held out (S06-A/B, S08,
-   S10-A/B); live 0.995 / 0.382. Quote the held-out number. `triage-lab report` keeps them apart.
+   S10-A/B); live 0.995 / 0.382. Quote the held-out number. `triage-agents report` keeps them apart.
 2. **Overlapping incidents are not modelled.** Each scenario has one cause. Real outages often stack
    (a burst during a slow-consumer episode). Not built yet.
 3. **Tiny n.** 11 scenarios. Report per-scenario results, not just the mean.
@@ -48,13 +48,13 @@ reports an incident loses points here, which a lead-time score alone cannot do.
 - [x] **Held-out** scenarios: S06 (schema look-alike of S05), S08 (stall look-alike of S02), S10
   (benign controls).
 - [x] **Precision penalty** for over-citation (evidence formula above).
-- [x] **Noise sweeps**: `triage-lab robustness` (multiplicative noise 0.1-0.5, 10-30% dropped
+- [x] **Noise sweeps**: `triage-agents robustness` (multiplicative noise 0.1-0.5, 10-30% dropped
   samples, 5 seeds). See [RESULTS.md](RESULTS.md#2-robustness-to-noisy-telemetry-verified-rules-agent).
-- [x] **Live** snapshots scored alongside synthetic ones (B5): [RESULTS.md](RESULTS.md#5-live-stack-verified-2026-12-03).
+- [x] **Live** snapshots scored alongside synthetic ones (B5): [RESULTS.md](RESULTS.md#2-synthetic-and-live-side-by-side-verified).
 - [ ] LLM-agent **cost/latency** column per diagnosis (needs B2).
 
 ## Feedback loop (backlog B7)
-`triage-lab report` aggregates saved eval runs into root-cause and action accuracy, false-positive
+`triage-agents report` aggregates saved eval runs into root-cause and action accuracy, false-positive
 rate (named incident on a benign control; `unknown` is not a claim), miss rate (a real fault called
 benign or unknown), coverage and a confusion table, split in-sample vs held-out. Labels are the
 scenario ground truth. Live time-to-triage needs a watch mode (B12).

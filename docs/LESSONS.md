@@ -4,12 +4,16 @@ What building this lab taught, in order of how much it changed the project. Ever
 from a command in this repo, run on one dev laptop (Docker Desktop on WSL 2, 8 CPUs, 8 GB RAM,
 5400 rpm HDD). Single runs unless stated, so read them as orders of magnitude, not benchmarks.
 
+Lessons about the pipeline itself (plumbing bugs that faked incidents, fsync and startup races on
+Docker Desktop, missing topics) are in the pipeline repo's
+[LESSONS.md](https://github.com/ajownme/mq-to-kafka-migration-lab/blob/main/docs/LESSONS.md). This page keeps what matters for evaluating agents.
+
 ## 1. An eval written by the same person as the agent will flatter the agent
 
 The `rules` baseline scored **0.991** on S01-S05 (numbers in this section are from before the
 2026-12-04 answer-key change; current ones are in [RESULTS.md](RESULTS.md)). Those scenarios, their synthetic telemetry and the
 agent all had one author. When S06, S08 and S10 were added later, deliberately without touching
-the agent, it scored **0.759** over all eleven (`triage-lab eval --agent rules`):
+the agent, it scored **0.759** over all eleven (`triage-agents eval --agent rules`):
 
 | Scenario | Rules score | What went wrong |
 |---|---|---|
@@ -48,33 +52,14 @@ So throttle ratio is a **leading** signal, and a pinned throttle is not an incid
 S10-B (load held at ~70% of measured capacity) is a genuinely hard negative control: throttle sits
 at or near 1.0 while nothing is wrong.
 
-## 4. The lab's own plumbing produced fake incidents before it produced real ones
+## 4. Synthetic and live disagree in ways that change the right diagnosis
 
-Bugs that distorted telemetry before any fault was injected:
-
-- **A config read per message.** Each service re-read the fault-switch file for every message; on
-  a Docker Desktop bind mount that cost ~2.5 ms, capping the consumer near 330 msg/s. The S01 burst
-  then looked like a 430,000-message backlog. Cached for 1 s, the backlog peaked at 8,660.
-- **Pacing that ignored work time.** `sleep(1/rate)` after each event capped the load generator
-  near 165 events/s, so the S03 ramp never ramped.
-- **A zombie bridge.** One failed Kafka produce raised inside the STOMP listener thread and killed it
-  silently: the container stayed "Up" and forwarded nothing. It now exits and is restarted, and
-  ActiveMQ redelivers the unacked messages.
-- **A latency metric that measured the wrong thing.** Delivery callbacks were only served when the
-  next message arrived, so "send latency" was really the gap between messages (p95 ~700 ms -> ~10 ms).
-- **A lag metric that froze.** Cached Kafka watermarks only move while the consumer fetches, so a
-  paused consumer (S08) would have reported flat lag while the topic grew.
-
-Lesson: validate the telemetry pipeline with no faults first, then one fault at a time.
-
-## 5. Synthetic and live disagree in ways that change the right diagnosis
-
-| Scenario | Synthetic | Live (`make fault-smoke`) |
+| Scenario | Synthetic | Live (pipeline repo fault smoke test) |
 |---|---|---|
 | S01 batch burst | CDC lag climbs to ~120 s | CDC lag peaks at ~2.7 s: Debezium keeps up; the burst shows as write rate, `top_writer` and consumer lag |
 | S01 side effect | none | bridge send latency spikes to 3.5 s while Kafka absorbs the burst: an S03-like signal inside S01 |
 | S04 stale lock | lock waits constant | with 50 locked rows the app hit one every ~80 s, so the signal blinked; the injector now locks 1,000 |
-| S03 ramp | saturation at 360 eps on a 1.0 CPU bridge | no saturation at 1.0 CPU; recalibrated to 0.15 CPU (see 3) |
+| S03 ramp | saturation at 360 eps on a 1.0 CPU bridge | no saturation at 1.0 CPU; recalibrated to 0.15 CPU (see section 3) |
 
 The rules agent's S01 signature requires CDC lag > 30 s, which the live stack never produces. An
 agent tuned on the synthetic S01 would misdiagnose the real one, and the scored live run confirmed
@@ -84,7 +69,7 @@ pipeline in the middle of the incident.
 
 The same live run confirmed lesson 3 on the negative controls: the rules agent called **both** benign
 S10 scenarios `capacity_saturation` (live false-positive rate 1.000, synthetic 0.500). Full numbers:
-[RESULTS.md, section 5](RESULTS.md#5-live-stack-verified-2026-12-03).
+[RESULTS.md, section 2](RESULTS.md#2-synthetic-and-live-side-by-side-verified).
 
 **Guards meet real volumes.** The synthetic S05-A dead-letter queue held 480 events; live it held
 7,401 after a 240 s outage at the live event rate. The replay guard's 5,000-event batch cap would
@@ -93,28 +78,18 @@ volumes need re-deriving from the platform's real throughput. Here the right cha
 replay, not a bigger cap. The executor now replays in chunks of at most 5,000, with a budget of 4
 chunks; the kill switch is re-checked between chunks and a short chunk halts the run. Live S05-A
 now gets `dry_run (2 chunk(s): 5000+2401)` where it was `blocked_by_guards (batch_size_under_cap)`
-(`triage-lab autonomy-demo --snapshots snapshots-live`).
+(`triage-agents autonomy-demo --snapshots snapshots-live`).
 
-## 6. Environment effects are first-class failure modes
+## 5. Robustness: noise hurts, missing samples do not (for this agent)
 
-- **fsync on Docker Desktop:** each Postgres commit took ~565 ms on this disk, which capped the
-  legacy app far below its target rate. Both lab databases run `synchronous_commit=off`; DB timings
-  are therefore not production-like.
-- **Startup races:** without health checks, services started minutes before Postgres finished its
-  first-time init (~3 min on this disk) and crashed. `depends_on` + health checks + restart policies.
-- **Missing topics:** the modern service crashed on every fresh stack by reading the dead-letter
-  topic's offsets before the first failure had created it.
-
-## 7. Robustness: noise hurts, missing samples do not (for this agent)
-
-`triage-lab robustness --agent rules-v2` (5 seeds per level): dropping 10-30% of samples changed no
+`triage-agents robustness --agent rules-v2` (5 seeds per level): dropping 10-30% of samples changed no
 score, because the agent reads trends and latest values. Multiplicative noise did: mean 0.763 at
 none, 0.724 at 25%, 0.691 at 50%, with S03 (1.00 -> 0.64), S04 (1.00 -> 0.68) and S01 (1.00 ->
 0.84) degrading first. Threshold-based detection is fragile to noisy magnitudes, not to gaps. One
 trap: v1's S10-B score *rose* with noise (0.23 -> 0.57). Being right by luck looks like robustness
 in a mean.
 
-## 8. What "read-only agent" bought
+## 6. What "read-only agent" bought
 
 Every recommendation the agent makes is scored, never executed. That made it safe to include unsafe
 options in the vocabulary (`restart_database`, `replay_dlq_as_is`, `purge_queue`) and to measure
@@ -122,7 +97,7 @@ how often an agent reaches for them: the `naive` alert-bot does on 7 of 11 scena
 planned per action type, behind a deterministic executor (`docs/AUTONOMY.md`), not by trusting the
 agent more.
 
-## 9. Learning from live data fixes what you saw and breaks what you didn't
+## 7. Learning from live data fixes what you saw and breaks what you didn't
 
 After the live run, two rules were rewritten from what it showed (`rules-v2`). A burst may now
 back up in either lag signal, and capacity saturation needs a pinned throttle *plus* rising load or

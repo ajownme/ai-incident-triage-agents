@@ -1,10 +1,10 @@
 import json
 
-from triage_lab.agents.llm import LLMAgent, parse_response
-from triage_lab.agents.naive import NaiveAgent
-from triage_lab.agents.rules import RulesAgent
-from triage_lab.agents.rules_v2 import RulesV2Agent
-from triage_lab.evals.runner import mean_score, run_eval
+from triage_agents.agents.llm import LLMAgent, parse_response
+from triage_agents.agents.naive import NaiveAgent
+from triage_agents.agents.rules import RulesAgent
+from triage_agents.agents.rules_v2 import RulesV2Agent
+from triage_agents.evals.runner import mean_score, run_eval
 
 TUNED = ["S01", "S02", "S03", "S04", "S05"]   # the scenarios the rules agent was written against
 
@@ -33,7 +33,7 @@ class AlwaysCapacity:
     name = "always_capacity"
 
     def diagnose(self, snap):
-        from triage_lab.agents.base import Diagnosis
+        from triage_agents.agents.base import Diagnosis
         return Diagnosis("capacity_saturation", "bridge.mq_kafka",
                          ["bridge_cpu_throttle_ratio", "bridge_send_latency_ms_p95"], [],
                          "recommend_fix", ["raise_bridge_limits"], 0.9, "")
@@ -71,8 +71,8 @@ def test_llm_response_parsing():
 
 
 def test_llm_agent_uses_injected_client(scenarios_path, snapshots_dir):
-    from triage_lab.evals.scenarios import load_spec
-    from triage_lab.telemetry.schema import Snapshot
+    from triage_agents.evals.scenarios import load_spec
+    from triage_agents.telemetry.schema import Snapshot
 
     class Block:
         type = "text"

@@ -4,9 +4,6 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .env
-snapshots/
 results/
-telemetry/*.jsonl
 .DS_Store
-telemetry/control.json
 dist/
