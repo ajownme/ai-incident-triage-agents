@@ -64,7 +64,8 @@ at or near 1.0 while nothing is wrong.
 The rules agent's S01 signature requires CDC lag > 30 s, which the live stack never produces. An
 agent tuned on the synthetic S01 would misdiagnose the real one, and the scored live run confirmed
 it (2026-12-03): live S01 scored **0.19** ("benign") against 1.00 synthetic. CDC lag stayed at or below
-1.1 s while consumer lag reached 121,926 events. Monitoring CDC lag alone would have shown a healthy
+18.6 s (briefly, at t=160-230 s; under the rule's 30 s threshold) while consumer lag reached
+121,926 events. Alerting on CDC lag (at a 30 s threshold) would have shown a healthy
 pipeline in the middle of the incident.
 
 The same live run confirmed lesson 3 on the negative controls: the rules agent called **both** benign

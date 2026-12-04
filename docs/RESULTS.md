@@ -46,7 +46,7 @@ Per scenario:
 
 | scenario | v1 synthetic | v1 live | v2 synthetic | v2 live | what live showed |
 |---|---|---|---|---|---|
-| S01 write burst | 1.00 | **0.19 benign** | 1.00 | **1.00** | Debezium kept up (CDC lag <= 1.1 s); the backlog formed in consumer lag (121,926 at t=360 s) |
+| S01 write burst | 1.00 | **0.19 benign** | 1.00 | **1.00** | Debezium mostly kept up (CDC lag peaked at 18.6 s, under the rule's 30 s); the backlog formed in consumer lag (121,926 at t=360 s) |
 | S02 slow consumer | 1.00 | 1.00 | 1.00 | 1.00 | |
 | S03 bridge saturation | 0.70 | 0.70 | 1.00 | 0.97 | v1 warns on throttle alone, which no longer earns lead-time credit; v2 cites the rising load |
 | S04 stale lock | 1.00 | 1.00 | 1.00 | 1.00 | |
@@ -134,7 +134,7 @@ changed. They change scores, so they are listed here with the reasons and the nu
 
 | what | before | after | why (live evidence) |
 |---|---|---|---|
-| S01 `required_signals` | CDC lag, consumer lag, write rate (all three) | write rate + (CDC lag **or** consumer lag) | live burst backed up in consumer lag; CDC lag stayed <= 1.1 s |
+| S01 `required_signals` | CDC lag, consumer lag, write rate (all three) | write rate + (CDC lag **or** consumer lag) | live burst backed up in consumer lag (121,926); CDC lag peaked at 18.6 s, under the 30 s rule |
 | S03 `required_signals` | throttle, send latency | throttle, send latency, (write rate **or** queue depth) | live S10-B: throttle 0.99 with 3 queued, so throttle alone is not saturation |
 | S03 `lead_requires_any` | (none) | write rate or queue depth must have departed baseline | same |
 | synthetic throttle model (S03, S10-B) | ~0 until 60% load | rises from the start, pinned near 1.0 from ~57% load | live: 0.36 at 19%, 0.78 at 45%, 0.99 at 69% of capacity |
