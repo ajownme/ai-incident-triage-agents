@@ -1,4 +1,4 @@
 # LF everywhere: files are used in Linux CI, even when edited on Windows.
 * text=auto eol=lf
-# The vendored dataset is checksummed (data/v1/MANIFEST.json): keep its bytes exactly.
+# The vendored dataset is checksummed (data/v*/MANIFEST.json): keep its bytes exactly.
 data/** -text

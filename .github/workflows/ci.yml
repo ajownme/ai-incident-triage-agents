@@ -9,7 +9,7 @@ jobs:
         with: {python-version: "3.12"}
       - run: pip install -e ".[dev]"
       - run: ruff check src tests scripts
-      - run: python scripts/fetch_data.py --verify 1     # vendored dataset matches its manifest
+      - run: python scripts/fetch_data.py --verify 1.1     # vendored dataset matches its manifest
       - run: pytest -q
       # Regression guard on the scenarios the rules agents were written against (S06-S10 are
       # deliberately untuned held-out checks; see docs/RESULTS.md).

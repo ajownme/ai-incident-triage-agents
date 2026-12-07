@@ -1,7 +1,7 @@
 """Fetch a pinned incident-dataset release from the pipeline repo and verify it.
 
-    python scripts/fetch_data.py 1          # -> data/v1 (replaces it), checked against MANIFEST.json
-    python scripts/fetch_data.py --verify 1 # only re-check the vendored copy
+    python scripts/fetch_data.py 1.1        # -> data/v1.1 (replaces it), checked against MANIFEST.json
+    python scripts/fetch_data.py --verify 1.1 # only re-check the vendored copy
 
 The dataset is produced by github.com/ajownme/mq-to-kafka-migration-lab (data contract:
 docs/DATA-CONTRACT.md there). It is vendored in this repo so tests and CI never need the network.
@@ -34,7 +34,7 @@ def verify(d: Path) -> None:
 
 
 def main(args: list[str]) -> None:
-    version = args[-1] if args else "1"
+    version = args[-1] if args and args[-1] != "--verify" else "1.1"
     dest = ROOT / "data" / f"v{version}"
     if "--verify" not in args:
         url = f"https://github.com/{REPO}/releases/download/data-v{version}/incident-dataset-v{version}.zip"
