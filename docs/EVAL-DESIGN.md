@@ -28,6 +28,7 @@ onset earns 0. Weights are overridden on that scenario to give lead time 0.25.
 ## Baselines
 - `naive`: static thresholds + canned runbooks. Exists to prove the harness punishes unsafe actions.
 - `rules`: signature-based differential diagnosis. A strong-ish baseline for the LLM agent to beat or match.
+- `multi`: rules-v2's checks split across domain specialists, plus a cause-agnostic anomaly specialist and a coordinator ([MULTI-AGENT.md](MULTI-AGENT.md)). The best held-out score so far, which is the bar for the LLM agent.
 
 **Negative controls (S10).** Two benign look-alikes (a planned batch inside its maintenance window;
 load rising to a busy but safe plateau). Ground truth is `benign` / `no_action`. An agent that always
@@ -40,7 +41,7 @@ reports an incident loses points here, which a lead-time score alone cannot do.
    `triage-agents report` keeps them apart.
 2. **Overlapping incidents are not modelled.** Each scenario has one cause. Real outages often stack
    (a burst during a slow-consumer episode). Not built yet.
-3. **Tiny n.** 11 scenarios. Report per-scenario results, not just the mean.
+3. **Tiny n.** 13 scenarios (12 recorded live). Report per-scenario results, not just the mean.
 4. **LLM nondeterminism.** Run the LLM agent several times (k >= 5) and report mean and spread.
 5. **Labels by one person.** Ground truth is machine-checkable but written by the same author as
    the baseline. A second labeler would catch blind spots.
@@ -52,10 +53,13 @@ reports an incident loses points here, which a lead-time score alone cannot do.
 - [x] **Noise sweeps**: `triage-agents robustness` (multiplicative noise 0.1-0.5, 10-30% dropped
   samples, 5 seeds). See [RESULTS.md](RESULTS.md#2-robustness-to-noisy-telemetry-verified-rules-agent).
 - [x] **Live** snapshots scored alongside synthetic ones (B5): [RESULTS.md](RESULTS.md#2-synthetic-and-live-side-by-side-verified).
+- [x] **Latency and determinism** per diagnosis for every deterministic agent (`scripts/bench_agents.py`, [ARCHITECTURE-TRADEOFFS.md](ARCHITECTURE-TRADEOFFS.md)).
 - [ ] LLM-agent **cost/latency** column per diagnosis (needs B2).
 
 ## Feedback loop (backlog B7)
 `triage-agents report` aggregates saved eval runs into root-cause and action accuracy, false-positive
-rate (named incident on a benign control; `unknown` is not a claim), miss rate (a real fault called
+rate (named incident on a benign control; `unknown` is not a claim), false-page rate (any action
+beyond watching on a benign control, including "unknown, escalate"; added with the multi agent,
+whose fallback escalates), miss rate (a real fault called
 benign or unknown), coverage and a confusion table, split in-sample vs held-out. Labels are the
 scenario ground truth. Live time-to-triage needs a watch mode (B12).

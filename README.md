@@ -32,6 +32,7 @@ Everything is synthetic: no real company code, data or architecture.
 | `naive` (thresholds + canned runbooks) | 0.305 / 0.296 | 0.126 / 0.123 | 0 of 2, but 7 forbidden actions |
 | `rules` v1 (written from synthetic data) | 0.950 / 0.815 | 0.312 / 0.301 | 2 of 2 |
 | `rules-v2` (two rules rewritten from live data) | **1.000 / 0.995** | 0.393 / 0.314 | 2 of 2 |
+| `multi` (rules-v2's checks as specialists + anomaly specialist + coordinator) | 1.000 / 0.995 | **0.486 / 0.450** | 2 of 2, and pages a human on both |
 | `llm` | not measured (needs an API key) | | |
 
 What the numbers say:
@@ -48,6 +49,11 @@ What the numbers say:
 - **A new subsystem is invisible to rules written before it.** The pipeline's modern -> legacy
   lane (dataset `data-v1.1`) brought a rejection incident and a silent write conflict. Every agent
   calls both benign, including the conflict where every component looks healthy.
+- **Multi-agent did not do what was expected.** Splitting rules-v2's checks across specialists
+  with a coordinator changed no answer. The held-out gain came from one generic rule: if something
+  is abnormal and no specialist can explain it, say `unknown` and escalate instead of `benign`. It
+  costs an extra page on a benign control ([MULTI-AGENT.md](docs/MULTI-AGENT.md),
+  [trade-offs](docs/ARCHITECTURE-TRADEOFFS.md)).
 - **Red-teaming found the limit of the guards.** Before hardening, 8 of 13 attacks were caught;
   after it, 12 of 13. Spoofing one telemetry fact fooled the rules agent into recommending a replay
   that would double-apply. The guards stopped it only because their inputs come from the platform,
@@ -64,8 +70,9 @@ What the numbers say:
 | how scoring works and why | [docs/EVAL-DESIGN.md](docs/EVAL-DESIGN.md) |
 | how far autonomy goes, and where it stops | [docs/AUTONOMY.md](docs/AUTONOMY.md) |
 | what an attacker can and cannot make it do | [docs/REDTEAM.md](docs/REDTEAM.md) |
+| rules vs multi-agent vs LLM: accuracy, latency, determinism, failure modes | [docs/ARCHITECTURE-TRADEOFFS.md](docs/ARCHITECTURE-TRADEOFFS.md) |
 | design decisions | [docs/DECISIONS.md](docs/DECISIONS.md) |
-| what's next: multi-agent triage, architecture trade-offs | [docs/BACKLOG.md](docs/BACKLOG.md) |
+| what's next: the real LLM run, watch mode, live replay | [docs/BACKLOG.md](docs/BACKLOG.md) |
 
 ## Quickstart (no Docker, no API key, ~1 minute)
 
@@ -76,6 +83,7 @@ pytest -q
 triage-agents eval --agent rules-v2                                    # synthetic incidents
 triage-agents eval --agent rules-v2 --snapshots data/v1.1/snapshots-live # live-recorded incidents
 triage-agents eval --agent naive                                       # watch the hard fails
+triage-agents eval --agent multi                                       # specialists + coordinator
 triage-agents report                     # accuracy, false alarms, confusions -> results/REPORT.md
 triage-agents robustness --agent rules-v2
 triage-agents autonomy-demo --snapshots data/v1.1/snapshots-live
@@ -91,12 +99,12 @@ numbers are claimed.
 
 ```
 data/v1.1/                         pinned incident dataset from the pipeline repo (do not edit by hand)
-src/triage_agents/agents/        naive, rules, rules_v2, llm (read-only: never import executor/)
+src/triage_agents/agents/        naive, rules, rules_v2, multi, llm (read-only: never import executor/)
 src/triage_agents/evals/         scoring, scenario loader, runner, report
 src/triage_agents/executor/      tier-3 sandbox: guards, promotion, executor, demo
 src/triage_agents/redteam.py     adversarial suite (A2): attacks, compromised fake model
 src/triage_agents/telemetry/     snapshot reader (data-contract implementation), noise perturbation
-scripts/                         dataset fetch/verify, demo
+scripts/                         dataset fetch/verify, demo, agent latency bench
 docs/                            see "Start here"
 ```
 

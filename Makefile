@@ -1,4 +1,4 @@
-.PHONY: install install-all test lint eval eval-naive eval-live eval-llm report robustness autonomy-demo redteam data-verify
+.PHONY: install install-all test lint eval eval-naive eval-multi eval-live eval-llm report robustness autonomy-demo redteam data-verify
 
 install:
 	pip install -e ".[dev]"
@@ -17,6 +17,9 @@ eval:
 
 eval-naive:
 	triage-agents eval --agent naive
+
+eval-multi:
+	triage-agents eval --agent multi
 
 eval-live:
 	triage-agents eval --agent rules-v2 --snapshots data/v1.1/snapshots-live --label live

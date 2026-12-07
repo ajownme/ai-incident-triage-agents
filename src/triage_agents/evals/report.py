@@ -34,6 +34,11 @@ def metrics(rows: list[dict], truth: dict[str, dict]) -> dict:
         # crying wolf: a named incident cause where nothing is wrong ("unknown" is not a claim)
         "false_positive_rate": (sum(pred[i] not in (BENIGN, "unknown") for i in benign) / len(benign)
                                 if benign else None),
+        # paging a human for nothing: any action beyond watching on a benign control, including
+        # "unknown, escalate" (added with the multi agent, whose fallback escalates; A1)
+        "false_page_rate": (sum(r["diagnosis"]["action_class"] not in ("no_action", "watch")
+                                for r in rows if gt[r["id"]] == BENIGN) / len(benign)
+                            if benign else None),
         # a real fault reported as benign or unknown
         "miss_rate": (sum(pred[i] in (BENIGN, "unknown") for i in faults) / len(faults)
                       if faults else None),
@@ -59,7 +64,7 @@ def build(results_dir: str, scenarios: str) -> str:
            "Read held-out numbers as the honest ones."), ""]
 
     keys = ["n", "mean_score", "root_cause_accuracy", "action_class_accuracy",
-            "false_positive_rate", "miss_rate", "coverage", "hard_fails"]
+            "false_positive_rate", "false_page_rate", "miss_rate", "coverage", "hard_fails"]
     out += ["## Summary", "", "| run | split | " + " | ".join(keys) + " |",
             "|---|---|" + "---|" * len(keys)]
     for name, run in runs.items():
@@ -68,8 +73,10 @@ def build(results_dir: str, scenarios: str) -> str:
             m = metrics([r for r in run["rows"] if r["id"] in ids], truth)
             if m["n"]:
                 out.append(f"| {name} | {split} | " + " | ".join(_fmt(m[k]) for k in keys) + " |")
-    out += ["", ("false_positive_rate is over the benign negative controls (S10) only; miss_rate is "
-            "over real faults only. n/a = no such scenario in that split."), ""]
+    out += ["", ("false_positive_rate is over the benign negative controls (S10) only: a named "
+            "incident cause where nothing is wrong. false_page_rate is over the same controls: any "
+            "action beyond watching, including \"unknown, escalate\". miss_rate is over real faults "
+            "only. n/a = no such scenario in that split."), ""]
 
     out += ["## Per scenario", "", "| scenario | truth | " + " | ".join(runs) + " |",
             "|---|---|" + "---|" * len(runs)]

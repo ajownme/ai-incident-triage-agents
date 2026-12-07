@@ -26,7 +26,7 @@ step "4. ...and on held-out ones it was not (the honest number)"
 $TL eval --agent rules --only S06-A S06-B S08 S10-A S10-B
 
 step "5. Accuracy, crying-wolf rate and misses, in-sample vs held-out"
-for a in naive rules rules-v2; do $TL eval --agent $a >/dev/null; $TL eval --agent $a --snapshots data/v1.1/snapshots-live --label live >/dev/null; done
+for a in naive rules rules-v2 multi; do $TL eval --agent $a >/dev/null; $TL eval --agent $a --snapshots data/v1.1/snapshots-live --label live >/dev/null; done
 $TL report | sed -n '/## Summary/,/^false_positive/p'
 
 step "6. Graduated autonomy: may a machine replay the dead letters? (dry run)"

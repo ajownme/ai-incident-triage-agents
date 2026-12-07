@@ -25,3 +25,8 @@ def test_silent_agent_misses():
 
 def test_split_without_benign_has_no_fp_rate():
     assert metrics([row("S01", "producer_burst", "recommend_fix")], TRUTH)["false_positive_rate"] is None
+
+
+def test_escalating_unknown_on_benign_is_a_false_page_not_a_false_positive():
+    m = metrics([row("S10-A", "unknown", "escalate_human"), row("S10-B", "benign", "watch")], TRUTH)
+    assert m["false_positive_rate"] == 0.0 and m["false_page_rate"] == 0.5

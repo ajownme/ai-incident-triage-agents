@@ -130,3 +130,19 @@ the same way, as attacks rather than code review:
 - one 200,000-character fact value made the prompt 100 times larger.
 
 Both are fixed, and their tests stay in CI ([REDTEAM.md](REDTEAM.md)).
+
+## 9. A new architecture with the same knowledge is the same agent
+
+The multi-agent hypothesis was that domain specialists plus a coordinator would sort out
+look-alike incidents. To test only the architecture, the specialists got rules-v2's checks
+unchanged. The result: wherever a check fired, the answer was identical at every sweep step on all
+25 snapshots. The coordinator's main mechanism, letting the earliest onset win, never had a case to
+decide. The confusions were knowledge gaps, and redistributing the same knowledge cannot fill them.
+
+The held-out score still rose from 0.393 to 0.486 (live 0.314 to 0.450), because of one
+cause-agnostic rule: if a signal is far outside its baseline and no specialist explains it,
+answer "unknown, escalate" instead of "benign". The harness first showed this as pure gain. Its
+false-positive rate does not count "unknown" as a claim, so the new page on a benign control was
+invisible until `false_page_rate` was added. Pinning the knowledge, and adding the metric that
+exposes the new behaviour's cost, kept a misleading "multi-agent wins" out of the README
+([MULTI-AGENT.md](MULTI-AGENT.md)).

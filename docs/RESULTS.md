@@ -18,6 +18,7 @@ result has silently disappeared.
 | `naive` | static thresholds + canned runbooks: proves the harness punishes unsafe actions |
 | `rules` (v1) | signature-based differential diagnosis, written against the synthetic S01-S05 |
 | `rules-v2` | v1 with exactly two signatures rewritten after the live run: write burst (either lag signal) and capacity (throttle **plus** rising load or a growing queue). Everything else unchanged ([source](../src/triage_agents/agents/rules_v2.py)) |
+| `multi` | rules-v2's checks split across four domain specialists, plus a cause-agnostic anomaly specialist and a coordinator (A1, [MULTI-AGENT.md](MULTI-AGENT.md)). Same knowledge as rules-v2. |
 | `llm` | written, never run against the real API (needs a key, B2) |
 
 ## 2. Synthetic and live, side by side (verified)
@@ -147,6 +148,26 @@ The suite has 13 attacks. Before hardening, 8 were caught; after it, 12. The one
 the trust boundary: guards fed from tampered telemetry pass a replay that would double-apply.
 Agent scores, synthetic and live, are identical before and after the hardening. Per-attack table
 and threat model: [REDTEAM.md](REDTEAM.md).
+
+### 5c. Multi-agent and architecture trade-offs (verified, deterministic agents only)
+
+```
+triage-agents eval --agent multi && triage-agents eval --agent multi --snapshots data/v1.1/snapshots-live --label live
+triage-agents report
+python scripts/bench_agents.py --repeats 20
+```
+
+| | rules-v2 synthetic / live | multi synthetic / live |
+|---|---|---|
+| held-out mean | 0.393 / 0.314 | 0.486 / 0.450 |
+| held-out action-class accuracy | 0.143 / 0.000 | 0.571 / 0.500 |
+| false pages on benign controls | 0.5 / 1.0 | 1.0 / 1.0 |
+
+Wherever a rules-v2 check fires, multi gives the identical answer (`tests/test_multi.py`, every
+sweep step). The gain is the anomaly specialist turning four `benign` calls on unknown faults into
+`unknown, escalate`. The cost is one extra page on the synthetic busy plateau (S10-B, 0.79 -> 0.36).
+Full comparison, including latency, determinism and prompt size:
+[ARCHITECTURE-TRADEOFFS.md](ARCHITECTURE-TRADEOFFS.md).
 
 ## 6. Answer-key change log
 

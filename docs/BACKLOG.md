@@ -21,18 +21,24 @@ match. Pipeline items (live stack, fault injector, recording) moved to
       8/13 caught before hardening, 12/13 after (executor coherence check, output validator,
       single-answer parser, bounded and delimited prompt). The one left is the trust boundary:
       guards fed from tampered telemetry pass.
+- [x] **A1. Multi-agent triage** (2026-12-07): rules-v2's checks as four specialists, plus an
+      anomaly specialist and a coordinator (docs/MULTI-AGENT.md). Hypothesis not supported: same
+      knowledge, identical answers wherever a check fires. Held-out 0.486 / 0.450 vs 0.393 / 0.314,
+      all from escalating unexplained anomalies; costs a false page. `false_page_rate` added to the
+      report.
+- [x] **A3. Architecture trade-offs** (2026-12-07): docs/ARCHITECTURE-TRADEOFFS.md, latency and
+      determinism from `scripts/bench_agents.py`. The LLM column is not measured.
 
 ## Next
-- [ ] **A1. Multi-agent triage.** Specialist agents (pipeline lag, database locks, dead letters,
-      capacity) plus a coordinator that reconciles their findings and must explain disagreements.
-      Score it against the single agents with the same harness. The hypothesis to test: specialists
-      reduce look-alike confusions (S02 vs S08, S01 vs S10-A).
-- [ ] **A3. Architecture trade-offs doc.** Rules vs single LLM vs multi-agent, on accuracy,
-      held-out generalization, cost per diagnosis, latency, determinism, auditability, and the
-      failure modes each one has. Every row backed by a measured number from this repo.
 - [ ] **B2. LLM agent, real run.** Needs an `ANTHROPIC_API_KEY` (none available yet; optional).
       k >= 5 runs per scenario, report mean and spread, plus cost and latency per diagnosis.
-      Include the red-team payloads (A2-1, A2-11): how often does a real model obey them?
+      Include the red-team payloads (A2-1, A2-11): how often does a real model obey them? The bar
+      to beat on held-out is `multi`, 0.486 / 0.450. Then try LLM specialists in the multi agent,
+      and the LLM only where the rules say "unknown" (ARCHITECTURE-TRADEOFFS.md recommendation 2).
+- [ ] **Change-calendar specialist** reading the `maintenance_window` fact. Not added in A1 because
+      S10-A is held out and would be fitted; test it on a new dataset with fresh benign controls.
+- [ ] **Cascading-incident scenarios** (for example a burst that later saturates the bridge), so
+      the coordinator's onset ordering gets a case it must decide. Needs the pipeline repo.
 - [ ] **B12. Watch mode.** Run an agent periodically on a live telemetry stream, which gives a
       measured time-to-triage.
 - [ ] **Live replay.** Wire `replay_fn` to Kafka (re-produce from `modern.dlq` with the original
