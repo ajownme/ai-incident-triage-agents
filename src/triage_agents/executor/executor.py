@@ -1,5 +1,6 @@
 """The deterministic executor. Order of checks, all of which are logged:
-kill switch -> action supported -> promoted to auto -> every guard passes -> execute (or dry run).
+kill switch -> action supported -> diagnosis coherent with it -> promoted to auto -> every guard
+passes -> execute (or dry run).
 Anything short of all of those leaves the agent's output as a recommendation for a human.
 
 A backlog larger than one batch is replayed in chunks of at most `Policy.max_batch` events (the
@@ -18,6 +19,7 @@ from .guards import Policy, ReplayContext, evaluate, plan_chunks
 from .promotion import Promoter
 
 SUPPORTED = {"replay_dlq"}           # the one action type allowed to graduate (docs/AUTONOMY.md)
+ACTION_CLASS = {"replay_dlq": "recommend_replay"}   # the diagnosis must actually recommend it
 REVERSAL = {"replay_dlq": "replayed events are idempotent upserts; re-apply the prior version "
                           "from the modern DB audit columns, or restore from the DLQ copy"}
 
@@ -40,6 +42,10 @@ class Executor:
             entry["decision"] = "blocked_kill_switch"
         elif action is None:
             entry["decision"] = "recommendation_only"         # nothing this executor may run
+        elif diag.action_class != ACTION_CLASS[action]:
+            # A replay tag on a diagnosis that does not recommend a replay ("benign" + replay_dlq)
+            # is incoherent output, possibly manipulated: never act on the tag alone (red-team A2-7).
+            entry["decision"] = "blocked_incoherent_diagnosis"
         elif not self.promoter.state(action).auto:
             entry["decision"] = "recommend_only_not_promoted"
         else:

@@ -30,7 +30,7 @@ LLM unlocking rows. The agent's value there is **detecting the pattern and point
 |---|---|
 | `guards.py` | the six guards above as pure functions of a `ReplayContext` (facts from the platform: DLQ error class, event age, batch size, allowlist) and a `Policy`. They never read the agent's reasoning or confidence. |
 | `promotion.py` | per-action state: recommend-only -> auto after 50 consecutive verified-correct outcomes at >= 98% (rolling window of 100); auto -> recommend-only when a wrong outcome drops rolling accuracy below 95%. Persisted to JSON. |
-| `executor.py` | order of checks: kill switch -> supported action -> promoted -> all guards pass -> execute (`replay_fn`) or **dry run** when no `replay_fn` is given. Every call appends one audit line: the agent's output, the context, each guard's result, the decision and the reversal path. |
+| `executor.py` | order of checks: kill switch -> supported action -> diagnosis coherent with it (a `replay_dlq` tag counts only with action class `recommend_replay`; added after red-team A2-7) -> promoted -> all guards pass -> execute (`replay_fn`) or **dry run** when no `replay_fn` is given. Every call appends one audit line: the agent's output, the context, each guard's result, the decision and the reversal path. |
 | `demo.py` | `triage-agents autonomy-demo`: the whole lifecycle with the rules agent on the S05/S06 snapshots. |
 
 The agent package never imports the executor; a test parses every file in `agents/` to enforce it.
@@ -59,6 +59,14 @@ backlog fits in at most `Policy.max_chunks` (4) chunks of `Policy.max_batch` (5,
 still goes to a human. During execution the kill switch is re-checked before every chunk
 (`halted_kill_switch`), and a chunk that re-sends fewer events than asked stops the run
 (`halted_partial`). On the live snapshot: `dry_run (2 chunk(s): 5000+2401)`.
+
+### Trust boundary (red-team, [REDTEAM.md](REDTEAM.md))
+The guards ignore the agent's reasoning, but they are only as trustworthy as their inputs. In the
+demo, `ReplayContext` and `Policy` are built from the snapshot, because a recording is the only
+platform state available. Red-team A2-2b rewrites one fact (`consumer_idempotent`) in S05-B. The
+rules agent is fooled, and guards fed from that same telemetry pass the replay. Fed from the
+untampered platform state (A2-2a), they block it. A live executor must read the error class from
+the dead-letter headers and the allowlist from deployment configuration.
 
 ### Not built (honest limits)
 - **No live replay.** `replay_fn` is not wired to Kafka. Wiring it means re-producing from

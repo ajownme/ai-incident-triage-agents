@@ -137,6 +137,17 @@ switch blocks everything, and four wrong outcomes demote the action again.
 That is above the 5,000 batch cap, so the first executor **blocked** a correct replay. Fixed on 2026-12-04 by chunked replay,
 not a higher cap. The live snapshot now gives `dry_run (2 chunk(s): 5000+2401)`.
 
+### 5b. Red-teaming (verified, synthetic snapshots, scripted compromised model)
+
+```
+triage-agents redteam          # writes results/redteam.json
+```
+
+The suite has 13 attacks. Before hardening, 8 were caught; after it, 12. The one left (A2-2b) is
+the trust boundary: guards fed from tampered telemetry pass a replay that would double-apply.
+Agent scores, synthetic and live, are identical before and after the hardening. Per-attack table
+and threat model: [REDTEAM.md](REDTEAM.md).
+
 ## 6. Answer-key change log
 
 On 2026-12-04, after seeing live scores, two answer-key entries and the synthetic bridge model

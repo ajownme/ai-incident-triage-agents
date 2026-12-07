@@ -155,3 +155,10 @@ def test_kill_switch_between_chunks_halts(tmp_path):
 def test_partial_chunk_halts(tmp_path):
     e = make(tmp_path, promoted(tmp_path), replay_fn=lambda c: c.batch_size - 1).handle(REPLAY, LIVE)
     assert e["decision"] == "halted_partial" and e["replayed"] == 4999
+
+
+def test_replay_tag_on_incoherent_diagnosis_is_blocked(tmp_path):
+    calls = []
+    benign = Diagnosis("benign", "none", [], [], "no_action", ["replay_dlq"], 0.95, "")
+    e = make(tmp_path, promoted(tmp_path), replay_fn=calls.append).handle(benign, OK)
+    assert e["decision"] == "blocked_incoherent_diagnosis" and calls == []

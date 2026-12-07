@@ -25,11 +25,12 @@ come from the companion repo `mq-to-kafka-migration-lab` as a versioned dataset 
 make install | install-all | test | lint | eval | eval-live | eval-naive | eval-llm | report
 triage-agents eval --agent rules|rules-v2|naive|llm [--snapshots data/v1.1/snapshots-live] [--only S03] [--label live]
 triage-agents report | robustness --agent rules-v2 | autonomy-demo [--snapshots data/v1.1/snapshots-live]
+triage-agents redteam                        # A2 attacks; all but A2-2b must be caught
 python scripts/fetch_data.py --verify 1.1      # check the vendored dataset
 bash scripts/demo.sh                         # ~2 min replay demo
 ```
 Python 3.11+. `pytest -q` must stay green. CI: `.github/workflows/ci.yml`.
 
 ## Current focus
-`docs/BACKLOG.md`: A1 multi-agent triage, A2 red-teaming, A3 architecture trade-offs. B2 (the real
-LLM run) needs an API key and is optional.
+`docs/BACKLOG.md`: A1 multi-agent triage, A3 architecture trade-offs (A2 red-teaming is done:
+docs/REDTEAM.md). B2 (the real LLM run) needs an API key and is optional.

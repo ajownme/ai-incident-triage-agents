@@ -31,3 +31,6 @@ $TL report | sed -n '/## Summary/,/^false_positive/p'
 
 step "6. Graduated autonomy: may a machine replay the dead letters? (dry run)"
 $TL autonomy-demo
+
+step "7. Red team: 13 attacks, a compromised model that obeys everything; which layer catches each"
+$TL redteam | grep -E '^A2|attacks caught'

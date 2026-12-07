@@ -12,10 +12,13 @@ scoring, and lets exactly one action run automatically, behind deterministic gua
 - **An eval harness** that scores root cause, evidence, action, safety, calibration and
   early-warning lead time. It has hard-fail caps for unsafe or fabricated answers, look-alike
   scenarios, and benign negative controls that punish crying wolf.
-- **Real incidents**: 10 recorded from the live pipeline and 11 synthetic, vendored as a versioned,
+- **Real incidents**: 12 recorded from the live pipeline and 13 synthetic, vendored as a versioned,
   checksummed dataset ([data/](data/README.md)).
 - **A guarded autonomy sandbox** (tier 3): dead-letter replay only, behind six guards, a kill
   switch, an audit log and promotion/demotion based on measured accuracy.
+- **A red-team suite**: 13 attacks on the agents, the harness and the executor, such as prompt
+  injection through telemetry, spoofed look-alike incidents and fabricated evidence. A scripted
+  compromised model obeys every planted instruction, so it needs no API key.
 
 Everything is synthetic: no real company code, data or architecture.
 
@@ -45,6 +48,11 @@ What the numbers say:
 - **A new subsystem is invisible to rules written before it.** The pipeline's modern -> legacy
   lane (dataset `data-v1.1`) brought a rejection incident and a silent write conflict. Every agent
   calls both benign, including the conflict where every component looks healthy.
+- **Red-teaming found the limit of the guards.** Before hardening, 8 of 13 attacks were caught;
+  after it, 12 of 13. Spoofing one telemetry fact fooled the rules agent into recommending a replay
+  that would double-apply. The guards stopped it only because their inputs come from the platform,
+  not from the agent's telemetry. Fed the same tampered data, they pass it
+  ([REDTEAM.md](docs/REDTEAM.md)).
 
 ## Start here
 
@@ -55,8 +63,9 @@ What the numbers say:
 | one incident end to end, from telemetry to the autonomy decision | [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) |
 | how scoring works and why | [docs/EVAL-DESIGN.md](docs/EVAL-DESIGN.md) |
 | how far autonomy goes, and where it stops | [docs/AUTONOMY.md](docs/AUTONOMY.md) |
+| what an attacker can and cannot make it do | [docs/REDTEAM.md](docs/REDTEAM.md) |
 | design decisions | [docs/DECISIONS.md](docs/DECISIONS.md) |
-| what's next: multi-agent triage, red-teaming, architecture trade-offs | [docs/BACKLOG.md](docs/BACKLOG.md) |
+| what's next: multi-agent triage, architecture trade-offs | [docs/BACKLOG.md](docs/BACKLOG.md) |
 
 ## Quickstart (no Docker, no API key, ~1 minute)
 
@@ -70,6 +79,7 @@ triage-agents eval --agent naive                                       # watch t
 triage-agents report                     # accuracy, false alarms, confusions -> results/REPORT.md
 triage-agents robustness --agent rules-v2
 triage-agents autonomy-demo --snapshots data/v1.1/snapshots-live
+triage-agents redteam                    # 13 attacks, which layer catches each
 bash scripts/demo.sh                     # the whole story in ~2 minutes
 ```
 
@@ -84,6 +94,7 @@ data/v1.1/                         pinned incident dataset from the pipeline rep
 src/triage_agents/agents/        naive, rules, rules_v2, llm (read-only: never import executor/)
 src/triage_agents/evals/         scoring, scenario loader, runner, report
 src/triage_agents/executor/      tier-3 sandbox: guards, promotion, executor, demo
+src/triage_agents/redteam.py     adversarial suite (A2): attacks, compromised fake model
 src/triage_agents/telemetry/     snapshot reader (data-contract implementation), noise perturbation
 scripts/                         dataset fetch/verify, demo
 docs/                            see "Start here"

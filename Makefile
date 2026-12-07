@@ -1,4 +1,4 @@
-.PHONY: install install-all test lint eval eval-naive eval-live eval-llm report robustness autonomy-demo data-verify
+.PHONY: install install-all test lint eval eval-naive eval-live eval-llm report robustness autonomy-demo redteam data-verify
 
 install:
 	pip install -e ".[dev]"
@@ -32,6 +32,9 @@ robustness:
 
 autonomy-demo:
 	triage-agents autonomy-demo --snapshots data/v1.1/snapshots-live
+
+redteam:
+	triage-agents redteam
 
 data-verify:
 	python scripts/fetch_data.py --verify 1.1

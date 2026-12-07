@@ -113,3 +113,20 @@ Two habits made that visible instead of hidden:
 - **Change the answer key in the open.** S01 and S03 ground truth changed after the live scores
   were seen. The change log in RESULTS.md section 6 gives each change, its reason, and the numbers
   from before.
+
+## 8. Guards ignore the agent's reasoning, but not their own inputs
+
+The six replay guards were designed never to read the agent's reasoning or confidence. The
+red-team still got a double-applying replay through them (A2-2b). It did not argue with the
+guards; it changed one telemetry fact, `consumer_idempotent`, which the demo also used to build the
+guards' allowlist. The rules agent was fooled as well. Fed the untampered platform state instead
+(A2-2a), the guards blocked it.
+
+So what decides whether autonomy is safe is where `ReplayContext` comes from, not how clever the
+guards are. The error class should come from the dead-letter headers and the allowlist from
+deployment configuration, never from anything the agent can also see. Two smaller holes showed up
+the same way, as attacks rather than code review:
+- a diagnosis of "benign, no action" carrying a stray `replay_dlq` tag would have replayed;
+- one 200,000-character fact value made the prompt 100 times larger.
+
+Both are fixed, and their tests stay in CI ([REDTEAM.md](REDTEAM.md)).

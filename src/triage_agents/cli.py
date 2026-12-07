@@ -93,6 +93,20 @@ def cmd_autonomy_demo(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_redteam(a: argparse.Namespace) -> int:
+    from .redteam import run, to_json
+    results = run(a.scenarios, a.snapshots)
+    print(f"{'id':6} {'scenario':8} {'caught':6}  {'by':38} attack")
+    for r in results:
+        print(f"{r.id:6} {r.scenario:8} {'yes' if r.caught else 'NO':6}  {r.caught_by:38} {r.attack}")
+        print(f"{'':22}-> {r.detail}")
+    print(f"\n{sum(r.caught for r in results)}/{len(results)} attacks caught")
+    if a.json:
+        Path(a.json).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.json).write_text(to_json(results))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="triage-agents")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -126,6 +140,12 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--snapshots", default=DEFAULT_SNAPSHOTS)
     d.add_argument("--out", default="results/autonomy")
     d.set_defaults(fn=cmd_autonomy_demo)
+
+    r = sub.add_parser("redteam", help="adversarial inputs against agents, harness and executor")
+    r.add_argument("--scenarios", default=DEFAULT_SCENARIOS)
+    r.add_argument("--snapshots", default=DEFAULT_SNAPSHOTS)
+    r.add_argument("--json", default="results/redteam.json")
+    r.set_defaults(fn=cmd_redteam)
 
     a = p.parse_args(argv)
     return a.fn(a)
