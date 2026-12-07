@@ -10,8 +10,8 @@ from .evals.scenarios import load_spec
 from .telemetry.perturb import perturb
 
 # The incident dataset (scenarios + snapshots) is produced by the companion pipeline repo and
-# vendored here at a pinned release: data/v1 (see data/README.md, scripts/fetch_data.py).
-DATA = "data/v1"
+# vendored here at a pinned release: data/v1.1 (see data/README.md, scripts/fetch_data.py).
+DATA = "data/v1.1"
 DEFAULT_SCENARIOS = f"{DATA}/incident-scenarios.yaml"
 DEFAULT_SNAPSHOTS = f"{DATA}/snapshots"
 

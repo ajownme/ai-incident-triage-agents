@@ -1,9 +1,9 @@
-"""The vendored incident dataset (data/v1), the same files the pipeline repo's generators produce."""
+"""The vendored incident dataset (data/v1.1), the same files the pipeline repo's generators produce."""
 from pathlib import Path
 
 from triage_agents.telemetry.schema import Snapshot
 
-DATA = Path(__file__).resolve().parents[1] / "data" / "v1"
+DATA = Path(__file__).resolve().parents[1] / "data" / "v1.1"
 
 
 def snap(scenario_id: str, live: bool = False) -> Snapshot:

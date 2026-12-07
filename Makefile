@@ -19,7 +19,7 @@ eval-naive:
 	triage-agents eval --agent naive
 
 eval-live:
-	triage-agents eval --agent rules-v2 --snapshots data/v1/snapshots-live --label live
+	triage-agents eval --agent rules-v2 --snapshots data/v1.1/snapshots-live --label live
 
 eval-llm:
 	triage-agents eval --agent llm
@@ -31,7 +31,7 @@ robustness:
 	triage-agents robustness --agent rules-v2
 
 autonomy-demo:
-	triage-agents autonomy-demo --snapshots data/v1/snapshots-live
+	triage-agents autonomy-demo --snapshots data/v1.1/snapshots-live
 
 data-verify:
-	python scripts/fetch_data.py --verify 1
+	python scripts/fetch_data.py --verify 1.1

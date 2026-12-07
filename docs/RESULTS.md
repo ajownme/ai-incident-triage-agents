@@ -23,24 +23,26 @@ result has silently disappeared.
 ## 2. Synthetic and live, side by side (verified)
 
 ```
-python scripts/fetch_data.py --verify 1   # vendored dataset data/v1
+python scripts/fetch_data.py --verify 1.1   # vendored dataset data/v1.1
 triage-agents eval --agent <naive|rules|rules-v2>
-triage-agents eval --agent <naive|rules|rules-v2> --snapshots data/v1/snapshots-live --label live
+triage-agents eval --agent <naive|rules|rules-v2> --snapshots data/v1.1/snapshots-live --label live
 triage-agents report            # -> results/REPORT.md
 ```
 
 | agent | data | written-for (6) | held-out | false-positive rate | miss rate | hard fails |
 |---|---|---|---|---|---|---|
-| naive | synthetic | 0.305 | 0.112 (5) | 0.000 | 0.556 | 8 |
-| naive | live | 0.296 | 0.105 (4) | 0.000 | 0.625 | 7 |
-| rules v1 | synthetic | 0.950 | 0.367 (5) | **1.000** | 0.222 | 0 |
-| rules v1 | live | 0.815 | 0.363 (4) | **1.000** | 0.250 | 0 |
-| rules-v2 | synthetic | **1.000** | 0.479 (5) | 0.500 | 0.222 | 0 |
-| rules-v2 | live | **0.995** | 0.382 (4) | **1.000** | 0.125 | 0 |
+| naive | synthetic | 0.305 | 0.126 (7) | 0.000 | 0.636 | 8 |
+| naive | live | 0.296 | 0.123 (6) | 0.000 | 0.700 | 7 |
+| rules v1 | synthetic | 0.950 | 0.312 (7) | **1.000** | 0.364 | 0 |
+| rules v1 | live | 0.815 | 0.301 (6) | **1.000** | 0.400 | 0 |
+| rules-v2 | synthetic | **1.000** | 0.393 (7) | 0.500 | 0.364 | 0 |
+| rules-v2 | live | **0.995** | 0.314 (6) | **1.000** | 0.300 | 0 |
 
-"Written-for" are S01 to S05-B, the scenarios v1 was written against. Held-out are S06-A/B, S08 and
-the benign controls S10-A/B. S06-B has no live recording (no live fault produces its error class).
-False-positive rate is over the two benign controls only.
+Dataset `data-v1.1` (2026-12-07). "Written-for" are S01 to S05-B, the scenarios v1 was written
+against. Held-out are S06-A/B, S07, S08, S09 and the benign controls S10-A/B. S06-B has no live
+recording (no live fault produces its error class). False-positive rate is over the two benign
+controls only. On `data-v1` (before S07/S09 existed) the held-out means were 0.367 / 0.363 (v1) and
+0.479 / 0.382 (v2); every score on the original 11 scenarios is identical under `data-v1.1`.
 
 Per scenario:
 
@@ -54,11 +56,19 @@ Per scenario:
 | S05-B dead letters, not idempotent | 1.00 | 1.00 | 1.00 | 1.00 | |
 | S06-A schema drift (held out) | 0.85 | 0.85 | 0.85 | 0.85 | |
 | S06-B new error label (held out) | 0.19 benign | - | 0.19 benign | - | `deserialization` is not in the rule's list |
+| S07 reverse-lane rejections (held out) | 0.19 benign | 0.19 benign | 0.19 benign | 0.19 benign | no rule reads the reverse lane: 283 reverse dead letters, called benign |
 | S08 stalled consumer (held out) | 0.19 benign | 0.19 benign | 0.19 benign | 0.19 benign | no rule covers "stopped" |
+| S09 write conflict (held out) | 0.17 benign | 0.17 benign | 0.17 benign | 0.17 benign | every component healthy; 0.3 conflicts/s parked, called benign |
 | S10-A planned batch (benign) | 0.37 burst | 0.18 capacity | 0.37 burst | 0.30 burst | rules ignore the `maintenance_window` fact |
 | S10-B busy plateau (benign) | 0.23 capacity | 0.23 capacity | 0.79 benign | **0.18 burst** | bridge **0.99 throttled with 3 events queued** |
 
 **How to read this.**
+
+- **A new part of the system is invisible to rules written before it.** S07 and S09 come from
+  the modern -> legacy lane, added to the pipeline after both rules agents were written. Every
+  agent calls both benign. S09 is the worst case for threshold rules: by design nothing errors and
+  every throughput is normal; the only evidence is a conflict counter and parked events. The rules
+  agents are not extended for them: they stay held-out checks.
 
 - **The live run broke v1 in exactly the places the synthetic data was wrong.** In S01 the
   synthetic data put the burst's backlog in CDC, but live it is in the consumer. In S10-B the
@@ -115,7 +125,7 @@ controls, and v1's throttle-only warning no longer counts.
 
 ```
 triage-agents autonomy-demo
-triage-agents autonomy-demo --snapshots data/v1/snapshots-live
+triage-agents autonomy-demo --snapshots data/v1.1/snapshots-live
 ```
 
 Full output in [AUTONOMY.md](AUTONOMY.md#triage-agents-autonomy-demo-synthetic-snapshots-dry-run).
@@ -158,8 +168,8 @@ or edited.
 
 Recorded 2026-12-03 on one machine: Windows 11, Docker Desktop on WSL 2, 8 logical CPUs, a slow HDD
 (see the pipeline repo's [SETUP.md](https://github.com/ajownme/mq-to-kafka-migration-lab/blob/main/docs/SETUP.md)), bridge capped at 0.15 CPU. One recording per scenario: no repeat runs,
-so there is no spread yet. They are vendored here in `data/v1/snapshots-live/` (log:
-`data/v1/snapshots-live/RECORDING.log`), so every live score here reproduces without Docker.
+so there is no spread yet. They are vendored here in `data/v1.1/snapshots-live/` (log:
+`data/v1.1/snapshots-live/RECORDING.log`), so every live score here reproduces without Docker.
 
 ## 8. Not measured yet
 

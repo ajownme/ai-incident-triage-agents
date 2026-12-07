@@ -35,8 +35,9 @@ reports an incident loses points here, which a lead-time score alone cannot do.
 
 ## Limitations (read before quoting any number)
 1. **Self-fulfilling in-sample.** Generators and the rules agents share an author. rules-v2 scores
-   1.000 on the six scenarios v1 was written against and 0.479 on the five held out (S06-A/B, S08,
-   S10-A/B); live 0.995 / 0.382. Quote the held-out number. `triage-agents report` keeps them apart.
+   1.000 on the six scenarios v1 was written against and 0.393 on the seven held out (S06-A/B, S07,
+   S08, S09, S10-A/B; `data-v1.1`); live 0.995 / 0.314. Quote the held-out number.
+   `triage-agents report` keeps them apart.
 2. **Overlapping incidents are not modelled.** Each scenario has one cause. Real outages often stack
    (a burst during a slow-consumer episode). Not built yet.
 3. **Tiny n.** 11 scenarios. Report per-scenario results, not just the mean.

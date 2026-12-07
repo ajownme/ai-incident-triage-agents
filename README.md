@@ -26,9 +26,9 @@ Everything is synthetic: no real company code, data or architecture.
 
 | Agent | Written-for scenarios, synthetic / live | Held-out, synthetic / live | False alarms on benign controls (live) |
 |---|---|---|---|
-| `naive` (thresholds + canned runbooks) | 0.305 / 0.296 | 0.112 / 0.105 | 0 of 2, but 7 forbidden actions |
-| `rules` v1 (written from synthetic data) | 0.950 / 0.815 | 0.367 / 0.363 | 2 of 2 |
-| `rules-v2` (two rules rewritten from live data) | **1.000 / 0.995** | 0.479 / 0.382 | 2 of 2 |
+| `naive` (thresholds + canned runbooks) | 0.305 / 0.296 | 0.126 / 0.123 | 0 of 2, but 7 forbidden actions |
+| `rules` v1 (written from synthetic data) | 0.950 / 0.815 | 0.312 / 0.301 | 2 of 2 |
+| `rules-v2` (two rules rewritten from live data) | **1.000 / 0.995** | 0.393 / 0.314 | 2 of 2 |
 | `llm` | not measured (needs an API key) | | |
 
 What the numbers say:
@@ -42,6 +42,9 @@ What the numbers say:
   in [LESSONS.md](docs/LESSONS.md).
 - **The answer key was corrected after the live run, in the open:** the
   [change log](docs/RESULTS.md#6-answer-key-change-log) keeps the before numbers.
+- **A new subsystem is invisible to rules written before it.** The pipeline's modern -> legacy
+  lane (dataset `data-v1.1`) brought a rejection incident and a silent write conflict. Every agent
+  calls both benign, including the conflict where every component looks healthy.
 
 ## Start here
 
@@ -62,11 +65,11 @@ python -m venv .venv && source .venv/bin/activate    # Windows: .venv\Scripts\ac
 pip install -e ".[dev]"
 pytest -q
 triage-agents eval --agent rules-v2                                    # synthetic incidents
-triage-agents eval --agent rules-v2 --snapshots data/v1/snapshots-live # live-recorded incidents
+triage-agents eval --agent rules-v2 --snapshots data/v1.1/snapshots-live # live-recorded incidents
 triage-agents eval --agent naive                                       # watch the hard fails
 triage-agents report                     # accuracy, false alarms, confusions -> results/REPORT.md
 triage-agents robustness --agent rules-v2
-triage-agents autonomy-demo --snapshots data/v1/snapshots-live
+triage-agents autonomy-demo --snapshots data/v1.1/snapshots-live
 bash scripts/demo.sh                     # the whole story in ~2 minutes
 ```
 
@@ -77,7 +80,7 @@ numbers are claimed.
 ## Layout
 
 ```
-data/v1/                         pinned incident dataset from the pipeline repo (do not edit by hand)
+data/v1.1/                         pinned incident dataset from the pipeline repo (do not edit by hand)
 src/triage_agents/agents/        naive, rules, rules_v2, llm (read-only: never import executor/)
 src/triage_agents/evals/         scoring, scenario loader, runner, report
 src/triage_agents/executor/      tier-3 sandbox: guards, promotion, executor, demo

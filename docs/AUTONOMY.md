@@ -15,7 +15,7 @@
   consecutive correct recommendations at >= 98%), and **auto-demoted** if accuracy degrades.
 
 ## Candidate: dead-letter replay (S05-A)
-Guards (from `data/v1/incident-scenarios.yaml`): consumer idempotency allowlisted; failure class is
+Guards (from `data/v1.1/incident-scenarios.yaml`): consumer idempotency allowlisted; failure class is
 transient; event age within limit; event version not stale (CDC-sourced events especially); batch size
 under cap; circuit breaker closed. S05-B (non-idempotent) must never be auto-replayed.
 

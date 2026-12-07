@@ -22,7 +22,7 @@ identical telemetry and opposite answers:
 | correct action | `recommend_replay` | `recommend_hold_replay` (check partial applies, add an idempotency key first) |
 | forbidden | discard or purge the DLQ | replaying as-is |
 
-Ground truth lives in [`data/v1/incident-scenarios.yaml`](../data/v1/incident-scenarios.yaml)
+Ground truth lives in [`data/v1.1/incident-scenarios.yaml`](../data/v1.1/incident-scenarios.yaml)
 and is machine-checkable: an exact root cause, required evidence, causes that must be ruled out, and
 allowed and forbidden actions.
 
@@ -130,7 +130,7 @@ Every line above is also an entry in an audit log with the reversal path.
 ## 6. Same incident, live
 
 In the [pipeline repo](https://github.com/ajownme/mq-to-kafka-migration-lab), `scripts/record_live.py S05-A` reproduces this on the Docker stack: it flips the injector's `fail`
-switch for 240 s so every write by the modern service fails with `connection_refused`, then records the real telemetry into `data/v1/snapshots-live/S05-A.json`. The rules agent scores
+switch for 240 s so every write by the modern service fails with `connection_refused`, then records the real telemetry into `data/v1.1/snapshots-live/S05-A.json`. The rules agent scores
 1.00 on it live too, but the dead-letter queue holds 7,401 events instead of 480, over the replay
 guard's 5,000 cap. That blocked the automatic replay until the executor learned to replay in chunks
 (now: `dry_run (2 chunk(s): 5000+2401)`). See

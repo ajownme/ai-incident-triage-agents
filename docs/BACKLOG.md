@@ -14,6 +14,8 @@ match. Pipeline items (live stack, fault injector, recording) moved to
 - [x] **B8. Graduated-autonomy sandbox:** six guards, promotion/demotion, kill switch, audit log,
       chunked replay. Dry run only.
 - [x] **Split from the pipeline repo** behind a versioned, checksummed data contract (`data/v1`).
+- [x] **Dataset `data-v1.1`** (2026-12-07): S07 and S09 from the pipeline's new reverse lane, scored
+      as held-out. Every agent calls both benign; original 11 scores unchanged.
 
 ## Next
 - [ ] **A1. Multi-agent triage.** Specialist agents (pipeline lag, database locks, dead letters,
