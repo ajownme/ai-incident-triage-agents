@@ -33,7 +33,8 @@ Everything is synthetic: no real company code, data or architecture.
 | `rules` v1 (written from synthetic data) | 0.950 / 0.815 | 0.312 / 0.301 | 2 of 2 |
 | `rules-v2` (two rules rewritten from live data) | **1.000 / 0.995** | 0.393 / 0.314 | 2 of 2 |
 | `multi` (rules-v2's checks as specialists + anomaly specialist + coordinator) | 1.000 / 0.995 | **0.486 / 0.450** | 2 of 2, and pages a human on both |
-| `llm`: `openai/gpt-oss-120b`, one prompt (4 synthetic runs, 1 live) | 0.725-0.773 / 0.774 | **0.542-0.561 / 0.496** | 2 of 2; never escalates |
+| `llm`: `openai/gpt-oss-120b`, one prompt (4 synthetic runs, 1 live) | 0.725-0.773 / 0.774 | 0.542-0.561 / 0.496 | 2 of 2; never escalates |
+| `hybrid`: `multi` decides, the LLM names the cause only where `multi` says "unknown" | **1.000 / 0.995** | **0.622 / 0.555** | 2 of 2, and pages a human on both |
 
 What the numbers say:
 - **Rules score high on the incidents their author had in mind and poorly on the ones they

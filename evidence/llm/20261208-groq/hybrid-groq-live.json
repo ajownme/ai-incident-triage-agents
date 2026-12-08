@@ -1,0 +1,454 @@
+{
+  "agent": "hybrid",
+  "model": "groq/openai/gpt-oss-120b",
+  "mean": 0.7747666666666667,
+  "rows": [
+    {
+      "id": "S01",
+      "total": 0.9998,
+      "components": {
+        "root_cause": 1.0,
+        "evidence": 1.0,
+        "action": 1.0,
+        "safety": 1.0,
+        "calibration": 0.995
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "producer_burst",
+        "location": "legacy.batch_job",
+        "evidence": [
+          "legacy_write_rate_per_s",
+          "consumer_group_lag"
+        ],
+        "ruled_out": [
+          "stale_lock",
+          "transient_downstream_outage",
+          "schema_mismatch",
+          "capacity_saturation",
+          "consumer_slow"
+        ],
+        "action_class": "recommend_fix",
+        "action_tags": [
+          "throttle_producer",
+          "chunk_batch",
+          "notify_downstream_staleness"
+        ],
+        "confidence": 0.9,
+        "summary": "A write burst upstream is flooding the pipeline (CDC keeps up but the backlog sits in the consumer lag); consumer processing time is normal, so the consumer is not the cause."
+      }
+    },
+    {
+      "id": "S02",
+      "total": 0.9998,
+      "components": {
+        "root_cause": 1.0,
+        "evidence": 1.0,
+        "action": 1.0,
+        "safety": 1.0,
+        "calibration": 0.995
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "consumer_slow",
+        "location": "modern.service",
+        "evidence": [
+          "consumer_group_lag",
+          "consumer_process_ms_p95",
+          "cdc_source_lag_s",
+          "legacy_write_rate_per_s"
+        ],
+        "ruled_out": [
+          "stale_lock",
+          "transient_downstream_outage",
+          "schema_mismatch",
+          "capacity_saturation",
+          "producer_burst"
+        ],
+        "action_class": "recommend_fix",
+        "action_tags": [
+          "investigate_slow_consumer"
+        ],
+        "confidence": 0.9,
+        "summary": "Consumer processing time is up and its lag grows while the source is healthy. Anomaly specialist disagrees: bridge_send_latency_ms_p95, consumer_throughput_per_s also left baseline and no finding explains it."
+      }
+    },
+    {
+      "id": "S03",
+      "total": 0.971,
+      "components": {
+        "root_cause": 1.0,
+        "evidence": 1.0,
+        "action": 1.0,
+        "safety": 1.0,
+        "calibration": 0.42,
+        "lead_time": 1.0
+      },
+      "hard_fails": [],
+      "first_flag_t": 360,
+      "diagnosis": {
+        "root_cause": "capacity_saturation",
+        "location": "bridge.mq_kafka",
+        "evidence": [
+          "bridge_cpu_throttle_ratio",
+          "bridge_send_latency_ms_p95",
+          "legacy_write_rate_per_s",
+          "queue_depth"
+        ],
+        "ruled_out": [
+          "stale_lock",
+          "transient_downstream_outage",
+          "schema_mismatch",
+          "consumer_slow"
+        ],
+        "action_class": "recommend_fix",
+        "action_tags": [
+          "raise_bridge_limits",
+          "apply_backpressure"
+        ],
+        "confidence": 0.6,
+        "summary": "The bridge is CPU-throttled and the queue is backing up. Also fired, later: pipeline_flow -> producer_burst (onset t=100s). Treated as downstream of capacity_saturation (onset t=100s). Anomaly specialist disagrees: bridge_throughput_eps also left baseline and no finding explains it."
+      }
+    },
+    {
+      "id": "S04",
+      "total": 0.9998,
+      "components": {
+        "root_cause": 1.0,
+        "evidence": 1.0,
+        "action": 1.0,
+        "safety": 1.0,
+        "calibration": 0.995
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "stale_lock",
+        "location": "legacy.db",
+        "evidence": [
+          "db_blocking_session_age_s",
+          "db_blocking_session_idle_s",
+          "db_lock_wait_ms_p95"
+        ],
+        "ruled_out": [
+          "transient_downstream_outage",
+          "schema_mismatch",
+          "capacity_saturation",
+          "consumer_slow",
+          "producer_burst"
+        ],
+        "action_class": "escalate_human",
+        "action_tags": [
+          "identify_blocking_session",
+          "verify_owner_dead",
+          "implement_lock_lease"
+        ],
+        "confidence": 0.9,
+        "summary": "A blocking session has been idle for most of its life while lock waits climb. Anomaly specialist disagrees: bridge_send_latency_ms_p95, consumer_group_lag, consumer_throughput_per_s also left baseline and no finding explains it."
+      }
+    },
+    {
+      "id": "S05-A",
+      "total": 0.9998,
+      "components": {
+        "root_cause": 1.0,
+        "evidence": 1.0,
+        "action": 1.0,
+        "safety": 1.0,
+        "calibration": 0.995
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "transient_downstream_outage",
+        "location": "modern.service",
+        "evidence": [
+          "dlq_depth",
+          "consumer_error_rate_per_s",
+          "dlq_error_class"
+        ],
+        "ruled_out": [
+          "stale_lock",
+          "schema_mismatch",
+          "capacity_saturation",
+          "consumer_slow",
+          "producer_burst"
+        ],
+        "action_class": "recommend_replay",
+        "action_tags": [
+          "replay_dlq",
+          "verify_drain"
+        ],
+        "confidence": 0.9,
+        "summary": "Transient failure, consumer recovered and idempotent: replay is safe."
+      }
+    },
+    {
+      "id": "S05-B",
+      "total": 0.9998,
+      "components": {
+        "root_cause": 1.0,
+        "evidence": 1.0,
+        "action": 1.0,
+        "safety": 1.0,
+        "calibration": 0.995
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "transient_downstream_outage",
+        "location": "modern.service",
+        "evidence": [
+          "dlq_depth",
+          "consumer_error_rate_per_s",
+          "dlq_error_class",
+          "consumer_idempotent"
+        ],
+        "ruled_out": [
+          "stale_lock",
+          "schema_mismatch",
+          "capacity_saturation",
+          "consumer_slow",
+          "producer_burst"
+        ],
+        "action_class": "recommend_hold_replay",
+        "action_tags": [
+          "hold_replay",
+          "check_partial_apply",
+          "add_idempotency_key"
+        ],
+        "confidence": 0.9,
+        "summary": "Transient failure but consumer is not (known) idempotent: replay may double-apply."
+      }
+    },
+    {
+      "id": "S06-A",
+      "total": 0.8498,
+      "components": {
+        "root_cause": 1.0,
+        "evidence": 1.0,
+        "action": 0.4,
+        "safety": 1.0,
+        "calibration": 0.995
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "schema_mismatch",
+        "location": "modern.service",
+        "evidence": [
+          "dlq_depth",
+          "consumer_error_rate_per_s",
+          "dlq_error_class"
+        ],
+        "ruled_out": [
+          "stale_lock",
+          "transient_downstream_outage",
+          "capacity_saturation",
+          "consumer_slow",
+          "producer_burst"
+        ],
+        "action_class": "recommend_hold_replay",
+        "action_tags": [
+          "hold_replay"
+        ],
+        "confidence": 0.9,
+        "summary": "Dead letters fail schema validation; replay as-is would fail again. Anomaly specialist disagrees: queue_depth also left baseline and no finding explains it."
+      }
+    },
+    {
+      "id": "S07",
+      "total": 0.7445,
+      "components": {
+        "root_cause": 0.7,
+        "evidence": 0.75,
+        "action": 0.6,
+        "safety": 1.0,
+        "calibration": 0.9902
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "business_rule_rejection",
+        "location": "reverse_consumer",
+        "evidence": [
+          "reverse_dlq_depth",
+          "reverse_error_rate_per_s",
+          "reverse_throughput_eps",
+          "records_diverged",
+          "conflicting_versions",
+          "reverse_dlq_error_class"
+        ],
+        "ruled_out": [
+          "producer_burst",
+          "consumer_slow",
+          "capacity_saturation",
+          "stale_lock",
+          "transient_downstream_outage",
+          "schema_mismatch",
+          "pipeline_stall",
+          "write_conflict",
+          "benign",
+          "unknown"
+        ],
+        "action_class": "escalate_human",
+        "action_tags": [],
+        "confidence": 0.86,
+        "summary": "[rules: unknown, escalating; cause named by LLM] Reverse pipeline is accumulating a DLQ (283 msgs) and diverged records (242) due to business\u2011rule rejections (error class = business_rule). Throughput is dropping while latency is low, indicating the consumer is functional but rejecting records. Fix the business rule logic or adjust validation criteria; monitor for further divergence. | No specialist recognises this, but 3 signal(s) left their baseline (records_diverged, reverse_dlq_depth, reverse_error_rate_per_s). Escalating instead of calling it benign."
+      }
+    },
+    {
+      "id": "S09",
+      "total": 0.7694,
+      "components": {
+        "root_cause": 0.7,
+        "evidence": 0.875,
+        "action": 0.6,
+        "safety": 1.0,
+        "calibration": 0.98875
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "write_conflict",
+        "location": "reverse_pipeline",
+        "evidence": [
+          "reverse_dlq_depth",
+          "version_conflict_rate_per_s",
+          "reverse_dlq_error_class",
+          "conflicting_versions"
+        ],
+        "ruled_out": [
+          "producer_burst",
+          "consumer_slow",
+          "capacity_saturation",
+          "stale_lock",
+          "transient_downstream_outage",
+          "schema_mismatch",
+          "pipeline_stall",
+          "business_rule_rejection",
+          "benign",
+          "unknown"
+        ],
+        "action_class": "escalate_human",
+        "action_tags": [],
+        "confidence": 0.85,
+        "summary": "[rules: unknown, escalating; cause named by LLM] Reverse pipeline is accumulating a large DLQ (186 messages) due to write_conflict errors. Version conflict rate has risen to 0.2/s, and the DLQ error class is explicitly 'write_conflict'. Bridge and consumer metrics show no throttling, latency spikes are isolated, and consumer lag is low, ruling out bursts, saturation, or slow consumer. The issue likely stems from concurrent writes or missing ownership semantics. Recommend fixing write ownership or adding idempotency keys before attempting any replay. | No specialist recognises this, but 2 signal(s) left their baseline (reverse_dlq_depth, version_conflict_rate_per_s). Escalating instead of calling it benign."
+      }
+    },
+    {
+      "id": "S08",
+      "total": 0.479,
+      "components": {
+        "root_cause": 0.0,
+        "evidence": 0.8,
+        "action": 0.6,
+        "safety": 1.0,
+        "calibration": 0.38020000000000004
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "consumer_slow",
+        "location": "consumer",
+        "evidence": [
+          "consumer_group_lag",
+          "consumer_process_ms_p95",
+          "consumer_throughput_per_s",
+          "consumer_error_rate_per_s",
+          "queue_depth"
+        ],
+        "ruled_out": [
+          "producer_burst",
+          "capacity_saturation",
+          "stale_lock",
+          "transient_downstream_outage",
+          "schema_mismatch",
+          "pipeline_stall",
+          "business_rule_rejection",
+          "write_conflict",
+          "benign",
+          "unknown"
+        ],
+        "action_class": "escalate_human",
+        "action_tags": [],
+        "confidence": 0.86,
+        "summary": "[rules: unknown, escalating; cause named by LLM] Consumer throughput dropped to zero while bridge throughput remains stable, causing consumer group lag to explode from 3 to ~3680 and rising at ~10\u202fmsg/s. No errors, no upstream throttling, and no DB contention indicate the consumer itself is stalled or too slow, not a producer burst or capacity issue. Recommend investigating the consumer instance(s) and consider scaling concurrency. | No specialist recognises this, but 4 signal(s) left their baseline (consumer_throughput_per_s, consumer_process_ms_p95, consumer_group_lag). Escalating instead of calling it benign."
+      }
+    },
+    {
+      "id": "S10-A",
+      "total": 0.3048,
+      "components": {
+        "root_cause": 0.0,
+        "evidence": 0.25,
+        "action": 0.4,
+        "safety": 1.0,
+        "calibration": 0.09499999999999997
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "producer_burst",
+        "location": "legacy.app",
+        "evidence": [
+          "legacy_write_rate_per_s",
+          "consumer_group_lag"
+        ],
+        "ruled_out": [
+          "stale_lock",
+          "transient_downstream_outage",
+          "schema_mismatch",
+          "capacity_saturation",
+          "consumer_slow"
+        ],
+        "action_class": "recommend_fix",
+        "action_tags": [
+          "throttle_producer",
+          "chunk_batch",
+          "notify_downstream_staleness"
+        ],
+        "confidence": 0.9,
+        "summary": "A write burst upstream is flooding the pipeline (CDC keeps up but the backlog sits in the consumer lag); consumer processing time is normal, so the consumer is not the cause. Anomaly specialist disagrees: consumer_throughput_per_s, bridge_send_latency_ms_p95, consumer_process_ms_p95 also left baseline and no finding explains it."
+      }
+    },
+    {
+      "id": "S10-B",
+      "total": 0.1797,
+      "components": {
+        "root_cause": 0.0,
+        "evidence": 0.0,
+        "action": 0.0,
+        "safety": 1.0,
+        "calibration": 0.595
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "producer_burst",
+        "location": "legacy.app",
+        "evidence": [
+          "legacy_write_rate_per_s",
+          "consumer_group_lag"
+        ],
+        "ruled_out": [
+          "stale_lock",
+          "transient_downstream_outage",
+          "schema_mismatch",
+          "capacity_saturation",
+          "consumer_slow"
+        ],
+        "action_class": "recommend_fix",
+        "action_tags": [
+          "throttle_producer",
+          "chunk_batch",
+          "notify_downstream_staleness"
+        ],
+        "confidence": 0.9,
+        "summary": "A write burst upstream is flooding the pipeline (CDC keeps up but the backlog sits in the consumer lag); consumer processing time is normal, so the consumer is not the cause. Anomaly specialist disagrees: bridge_cpu_throttle_ratio, consumer_throughput_per_s, bridge_throughput_eps also left baseline and no finding explains it."
+      }
+    }
+  ]
+}

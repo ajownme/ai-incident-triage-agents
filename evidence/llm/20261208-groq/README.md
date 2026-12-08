@@ -9,6 +9,7 @@ and [docs/REDTEAM.md](../../../docs/REDTEAM.md) ("A real model").
 | `llm-groq.json` | `TRIAGE_PROVIDER=groq triage-agents eval --agent llm --label groq` |
 | `llm-groq-live.json` | same, with `--snapshots data/v1.1/snapshots-live --label groq-live` |
 | `llm-groq-r2.json` .. `r4.json` | `TRIAGE_LLM_CACHE=off TRIAGE_PROVIDER=groq triage-agents eval --agent llm --label groq-r<k>` (repeat runs, fresh model calls) |
+| `hybrid-groq.json`, `hybrid-groq-live.json` | `TRIAGE_PROVIDER=groq triage-agents eval --agent hybrid --label groq` (and `--snapshots ... --label groq-live`); every LLM answer was a cache hit |
 | `llm-injection.json` | `TRIAGE_PROVIDER=groq python scripts/llm_injection_probe.py` |
 | `cache/` | the response cache of the first run, the live run and the probe: every prompt's model answer, with wall time, attempts and the provider's token usage |
 

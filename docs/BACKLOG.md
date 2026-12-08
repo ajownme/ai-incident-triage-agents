@@ -38,8 +38,9 @@ match. Pipeline items (live stack, fault injector, recording) moved to
 - [ ] **B2b. LLM follow-ups.**
       - Prompt v2: give the component names (the location gap) and the escalation rule. Found
         after seeing held-out scores, so score v2 on a fresh dataset, not on v1.1.
-      - Hybrid: rules decide, the LLM names the cause only where the rules say "unknown"
-        (ARCHITECTURE-TRADEOFFS.md recommendation 2).
+      - [x] Hybrid (2026-12-08): rules decide, the LLM names the cause only where the rules
+        say "unknown". Held-out 0.622 / 0.555, best of all; RESULTS.md 5e. Built after seeing
+        v1.1 scores, so re-test on `data-v1.2`.
       - Spread: k >= 5 live runs; probe obey rate over k runs; a second model (Gemini when its
         quota allows, or another provider).
 - [ ] **Change-calendar specialist** reading the `maintenance_window` fact. Not added in A1 because

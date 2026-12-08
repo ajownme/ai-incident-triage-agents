@@ -39,3 +39,17 @@ def test_report_ignores_files_that_are_not_eval_runs(tmp_path):
     (tmp_path / "llm-injection.json").write_text(json.dumps({"summary": {}, "rows": [{"scenario": "S07"}]}))
     (tmp_path / "rules.json").write_text(json.dumps({"agent": "rules", "mean": 0, "rows": []}))
     build(str(tmp_path), str(SCENARIOS))
+
+
+@pytest.mark.parametrize("snapshots,result,mean", [
+    ("snapshots", "hybrid-groq.json", 0.796),
+    ("snapshots-live", "hybrid-groq-live.json", 0.775),
+])
+def test_recorded_hybrid_run_replays_exactly(snapshots, result, mean):
+    from triage_agents.agents.hybrid import HybridAgent
+    chat = CachedChat(Offline("http://unused/", "-", "openai/gpt-oss-120b", provider="groq"),
+                      EVIDENCE / "cache")
+    agent = HybridAgent(LLMAgent(load_spec(SCENARIOS)["taxonomy"], chat=chat))
+    rows = run_eval(agent, SCENARIOS, ROOT / "data" / "v1.1" / snapshots)
+    recorded = json.loads((EVIDENCE / result).read_text())
+    assert round(mean_score(rows), 3) == mean == round(recorded["mean"], 3)

@@ -23,7 +23,7 @@ come from the companion repo `mq-to-kafka-migration-lab` as a versioned dataset 
 ## Commands
 ```
 make install | install-all | test | lint | eval | eval-live | eval-naive | eval-llm | report
-triage-agents eval --agent rules|rules-v2|multi|naive|llm [--snapshots data/v1.1/snapshots-live] [--only S03] [--label live]
+triage-agents eval --agent rules|rules-v2|multi|naive|llm|hybrid [--snapshots data/v1.1/snapshots-live] [--only S03] [--label live]
 triage-agents report | robustness --agent rules-v2 | autonomy-demo [--snapshots data/v1.1/snapshots-live]
 triage-agents redteam                        # A2 attacks; all but A2-2b must be caught
 python scripts/bench_agents.py               # latency, determinism, LLM prompt size

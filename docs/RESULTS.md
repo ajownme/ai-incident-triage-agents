@@ -245,6 +245,43 @@ on mean score, and by much more on root cause, but loses all of the action-class
 
 The evidence base is small: 7 synthetic and 6 live held-out incidents, one model, one live run.
 
+### 5e. Hybrid: rules decide, the LLM names what they cannot (verified, 2026-12-08)
+
+```
+TRIAGE_PROVIDER=groq triage-agents eval --agent hybrid --label groq
+TRIAGE_PROVIDER=groq triage-agents eval --agent hybrid --snapshots data/v1.1/snapshots-live --label groq-live
+triage-agents report
+```
+
+[`agents/hybrid.py`](../src/triage_agents/agents/hybrid.py) implements recommendation 2 of
+[ARCHITECTURE-TRADEOFFS.md](ARCHITECTURE-TRADEOFFS.md), which was written before any LLM run.
+- `multi` answers.
+- Only where it says `unknown` does the LLM name the cause and location.
+- The action always stays `multi`'s (escalate).
+
+Neither the prompt nor the rules changed, and the policy has no tuned parameter. The LLM was asked
+5 times per synthetic run and 3 times per live run. Every answer came from the B2 cache, so the
+run replays offline (`tests/test_llm_evidence.py`).
+
+| held-out, synthetic / live | `multi` | `llm` | `hybrid` |
+|---|---|---|---|
+| mean | 0.486 / 0.450 | 0.545 / 0.496 | **0.622 / 0.555** |
+| root-cause accuracy | 0.143 / 0.167 | 0.571 / 0.500 | **0.571 / 0.500** |
+| action-class accuracy | **0.571 / 0.500** | 0.000 / 0.000 | **0.571 / 0.500** |
+| miss rate (all real faults) | 0.364 / 0.300 | 0.000 / 0.000 | **0.000 / 0.000** |
+| false-positive rate, benign controls | 0.5 / 1.0 | 1.0 / 1.0 | 1.0 / 1.0 |
+| written-for mean | **1.000 / 0.995** | 0.725 / 0.774 | **1.000 / 0.995** |
+
+- It keeps each part's strength: `multi`'s answers where a rule fires, including every
+  written-for incident, and the LLM's causes on S06-B, S07 and S09, all still escalated.
+- **What it costs:** on the synthetic busy plateau (S10-B), `multi`'s "unknown" becomes the LLM's
+  `producer_burst`. The score rises (0.36 to 0.43, escalating still pays partially), but it is now
+  a named false positive, so the synthetic false-positive rate goes from 0.5 to 1.0.
+- **Not fixed:** S08 (the stall) is still wrong, now `consumer_slow` instead of unknown.
+- **Caveat: this is not a clean held-out result.** The policy was written before the LLM run, but
+  the decision to build it came after seeing where each agent fails on these same incidents. Its
+  honest test is a fresh dataset (backlog: `data-v1.2`).
+
 ## 6. Answer-key change log
 
 On 2026-12-04, after seeing live scores, two answer-key entries and the synthetic bridge model

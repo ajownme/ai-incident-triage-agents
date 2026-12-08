@@ -83,6 +83,16 @@ often.
     platform-side guard inputs.
 - **Not measured:** robustness to noise, live spread, a second model.
 
+**Hybrid (`hybrid`)**: recommendation 2 below, built and measured (RESULTS.md 5e).
+- Held-out 0.622 / 0.555, the best of any agent.
+- Written-for 1.000 / 0.995, the same as `multi`.
+- Action-class accuracy 0.571 / 0.500, the same as `multi`; root-cause accuracy 0.571 / 0.500,
+  the same as the LLM.
+- 5 LLM calls per 13 synthetic diagnoses: a call only when the rules say "unknown".
+- **Cost:** a named false positive on the synthetic busy plateau, where `multi` said "unknown".
+- Not a clean held-out result, because it was built after seeing these scores. It needs the
+  fresh dataset.
+
 ## Recommendation (for this system, on this evidence)
 
 1. **Keep a deterministic layer as the floor.** It decides everything it recognises. Ship the
