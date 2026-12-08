@@ -30,7 +30,10 @@ match. Pipeline items (live stack, fault injector, recording) moved to
       determinism from `scripts/bench_agents.py`. The LLM column is not measured.
 
 ## Next
-- [ ] **B2. LLM agent, real run.** Needs an `ANTHROPIC_API_KEY` (none available yet; optional).
+- [ ] **B2. LLM agent, real run.** Provider layer done (`agents/providers.py`): Gemini API free
+      tier by default (`gemini-4-hydrogen`, the strongest free model in Dec 2026), any
+      OpenAI-compatible endpoint, or Anthropic. Needs a free `GEMINI_API_KEY` in `.env`. Answers
+      are cached; spread runs need `TRIAGE_LLM_CACHE=off`.
       k >= 5 runs per scenario, report mean and spread, plus cost and latency per diagnosis.
       Include the red-team payloads (A2-1, A2-11): how often does a real model obey them? The bar
       to beat on held-out is `multi`, 0.486 / 0.450. Then try LLM specialists in the multi agent,

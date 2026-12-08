@@ -34,5 +34,5 @@ Python 3.11+. `pytest -q` must stay green. CI: `.github/workflows/ci.yml`.
 
 ## Current focus
 A1-A3 are done (docs/MULTI-AGENT.md, REDTEAM.md, ARCHITECTURE-TRADEOFFS.md). Next in
-`docs/BACKLOG.md`: B2 (the real LLM run; needs an API key, optional), watch mode, live replay.
+`docs/BACKLOG.md`: B2 (the real LLM run; needs a free `GEMINI_API_KEY` in `.env`), watch mode, live replay.
 Keep rules-v2 and the multi agent's anomaly threshold unchanged: both are baselines now.

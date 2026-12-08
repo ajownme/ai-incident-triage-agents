@@ -1,7 +1,8 @@
 """LLM triage agent (tier 2: diagnose + recommend; read-only by construction).
 
-UNTESTED against the live API in this starter pack (no key was available when it was written).
-First run: `ANTHROPIC_API_KEY=... make eval-llm`, then inspect results/llm.json.
+The model comes from agents/providers.py: Gemini's free tier by default (GEMINI_API_KEY), any
+OpenAI-compatible endpoint, or Anthropic. UNVERIFIED until results/llm*.json exist from a real run:
+`make eval-llm`, see docs/RESULTS.md.
 """
 from __future__ import annotations
 
@@ -120,17 +121,17 @@ def validate(diag: Diagnosis, taxonomy: dict) -> Diagnosis:
 class LLMAgent:
     name = "llm"
 
-    def __init__(self, taxonomy: dict, model: str | None = None, client=None):
+    def __init__(self, taxonomy: dict, model: str | None = None, client=None, chat=None):
+        """`chat`: a providers.Chat. `client`: an Anthropic-style client (tests inject one).
+        Neither: configured from the environment."""
+        from .providers import ANTHROPIC_DEFAULT_MODEL, AnthropicChat, from_env
         self.taxonomy = taxonomy
-        self.model = model or os.environ.get("TRIAGE_MODEL", "claude-sonnet-5-5")
-        if client is None:
-            import anthropic  # optional dependency: pip install -e ".[agent]"
-            client = anthropic.Anthropic()
-        self.client = client
+        if chat is None:
+            chat = (AnthropicChat(client, model or os.environ.get("TRIAGE_MODEL", ANTHROPIC_DEFAULT_MODEL))
+                    if client is not None else from_env(model))
+        self.chat = chat
+        self.model = f"{chat.provider}/{chat.model}"
 
     def diagnose(self, snap: Snapshot) -> Diagnosis:
-        resp = self.client.messages.create(
-            model=self.model, max_tokens=1024, system=SYSTEM,
-            messages=[{"role": "user", "content": build_prompt(snap, self.taxonomy)}])
-        text = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
+        text = self.chat.complete(SYSTEM, build_prompt(snap, self.taxonomy))
         return validate(parse_response(text), self.taxonomy)

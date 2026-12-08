@@ -205,7 +205,8 @@ so there is no spread yet. They are vendored here in `data/v1.1/snapshots-live/`
 
 ## 8. Not measured yet
 
-- **LLM agent (B2):** needs an `ANTHROPIC_API_KEY`. No LLM numbers are claimed anywhere.
+- **LLM agent (B2):** needs an API key (a free `GEMINI_API_KEY` is enough). No LLM numbers are
+  claimed anywhere.
 - **Repeat live runs** for spread (one recording per scenario so far).
 - **Time-to-triage** in watch mode (B12).
 - **A second labeler:** the ground truth and the rules agents share an author.

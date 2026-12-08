@@ -91,9 +91,9 @@ triage-agents redteam                    # 13 attacks, which layer catches each
 bash scripts/demo.sh                     # the whole story in ~2 minutes
 ```
 
-LLM agent: `pip install -e ".[dev,agent]"`, set `ANTHROPIC_API_KEY` (see `.env.example`), then
-`triage-agents eval --agent llm`. It is written and tested with a fake client only, and no LLM
-numbers are claimed.
+LLM agent: put a free Gemini API key in `.env` as `GEMINI_API_KEY` (see `.env.example`; Groq,
+OpenRouter, Ollama or Anthropic also work), then `triage-agents eval --agent llm`. It is tested
+with fake clients only so far, and no LLM numbers are claimed.
 
 ## Layout
 

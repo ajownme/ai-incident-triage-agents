@@ -31,6 +31,8 @@ def _make_agent(name: str, scenarios: str):
         return MultiAgent()
     if name == "llm":
         from .agents.llm import LLMAgent
+        from .agents.providers import load_dotenv
+        load_dotenv()
         return LLMAgent(load_spec(scenarios)["taxonomy"])
     raise SystemExit(f"unknown agent: {name}")
 
@@ -51,7 +53,10 @@ def cmd_eval(a: argparse.Namespace) -> int:
     print(f"\nagent={a.agent}  snapshots={a.snapshots}  scenarios={len(rows)}  mean={m:.3f}")
     out = Path(a.results) / f"{a.agent}{'-' + a.label if a.label else ''}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"agent": a.agent, "mean": m, "rows": [
+    model = getattr(agent, "model", None)
+    if model:
+        print(f"model={model}")
+    out.write_text(json.dumps({"agent": a.agent, "model": model, "mean": m, "rows": [
         {"id": r.id, "total": r.result.total, "components": r.result.components,
          "hard_fails": r.result.hard_fails, "first_flag_t": r.first_flag_t,
          "diagnosis": r.diagnosis.to_dict()} for r in rows]}, indent=2))
