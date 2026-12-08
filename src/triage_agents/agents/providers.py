@@ -1,11 +1,15 @@
 """Model providers for the LLM agent: one small interface, three backends, no extra dependencies.
 
     TRIAGE_PROVIDER=gemini     GEMINI_API_KEY=...      (free tier; default model gemini-4-hydrogen)
+                               Free tier measured Dec 2026: 20 requests/day per model, often
+                               overloaded (HTTP 503). Enough for a probe, not a full eval.
+    TRIAGE_PROVIDER=groq       GROQ_API_KEY=...        (default model openai/gpt-oss-120b; docs list
+                               1K requests and 200K tokens/day for it)
     TRIAGE_PROVIDER=openai     TRIAGE_API_KEY=... TRIAGE_BASE_URL=... TRIAGE_MODEL=...
                                (any OpenAI-compatible chat endpoint: Groq, OpenRouter, Ollama, ...)
     TRIAGE_PROVIDER=anthropic  ANTHROPIC_API_KEY=...   (needs the optional `anthropic` package)
 
-Without TRIAGE_PROVIDER, the first provider whose key is set wins (gemini, then anthropic).
+Without TRIAGE_PROVIDER, the first provider whose key is set wins (gemini, groq, then anthropic).
 TRIAGE_MODEL overrides the default model of any provider.
 
 Responses are cached on disk by (provider, model, system, prompt) hash, so re-running an eval
@@ -24,6 +28,8 @@ from typing import Protocol
 
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 GEMINI_DEFAULT_MODEL = "gemini-4-hydrogen"   # best model on the Gemini API free tier, Dec 2026
+GROQ_BASE_URL = "https://api.groq.com/openai/v1/"
+GROQ_DEFAULT_MODEL = "openai/gpt-oss-120b"     # Groq's flagship open-weight production model
 ANTHROPIC_DEFAULT_MODEL = "claude-sonnet-5-5"
 RETRY_STATUS = {429, 500, 502, 503, 504}
 
@@ -156,13 +162,19 @@ def _retry_after(v: str | None) -> float | None:
 def from_env(model: str | None = None) -> Chat:
     env = os.environ
     provider = env.get("TRIAGE_PROVIDER") or (
-        "gemini" if env.get("GEMINI_API_KEY") else "anthropic" if env.get("ANTHROPIC_API_KEY") else "")
+        "gemini" if env.get("GEMINI_API_KEY") else "groq" if env.get("GROQ_API_KEY")
+        else "anthropic" if env.get("ANTHROPIC_API_KEY") else "")
     model = model or env.get("TRIAGE_MODEL")
     if provider == "gemini":
         if not env.get("GEMINI_API_KEY"):
             raise SystemExit("GEMINI_API_KEY is not set (free key: https://aistudio.google.com/apikey)")
         chat: Chat = OpenAICompatChat(GEMINI_BASE_URL, env["GEMINI_API_KEY"],
                                       model or GEMINI_DEFAULT_MODEL, provider="gemini")
+    elif provider == "groq":
+        if not env.get("GROQ_API_KEY"):
+            raise SystemExit("GROQ_API_KEY is not set (free key: https://console.groq.com/keys)")
+        chat = OpenAICompatChat(GROQ_BASE_URL, env["GROQ_API_KEY"], model or GROQ_DEFAULT_MODEL,
+                                provider="groq")
     elif provider == "openai":
         missing = [k for k in ("TRIAGE_BASE_URL", "TRIAGE_API_KEY") if not env.get(k)]
         if missing or not model:

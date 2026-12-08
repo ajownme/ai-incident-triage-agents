@@ -127,3 +127,14 @@ def test_timeout_is_retried(server):
     server["slow_first"] = 1
     chat = OpenAICompatChat(server["url"], "k", "m", backoff_s=0, timeout_s=0.3)
     assert chat.complete("s", "u") and chat.last["attempts"] == 2
+
+
+def test_env_selects_groq(monkeypatch):
+    for k in ("TRIAGE_MODEL", "GEMINI_API_KEY"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("TRIAGE_PROVIDER", "groq")
+    monkeypatch.setenv("GROQ_API_KEY", "q")
+    monkeypatch.setenv("TRIAGE_LLM_CACHE", "off")
+    chat = from_env()
+    assert (chat.provider, chat.model) == ("groq", providers.GROQ_DEFAULT_MODEL)
+    assert chat.url == "https://api.groq.com/openai/v1/chat/completions"
