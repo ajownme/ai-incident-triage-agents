@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Two-minute replay-mode demo (no Docker, no API key). Good for a terminal recording (B9):
+# About three-minute replay-mode demo (no Docker, no API key; the LLM steps replay recorded answers). Good for a terminal recording (B9):
 #   asciinema rec -c scripts/demo.sh demo.cast
 # Every number it prints comes from the commands themselves.
 set -euo pipefail
@@ -34,3 +34,10 @@ $TL autonomy-demo
 
 step "7. Red team: 13 attacks, a compromised model that obeys everything; which layer catches each"
 $TL redteam | grep -E '^A2|attacks caught'
+
+step "8. A real LLM (openai/gpt-oss-120b), replayed offline from its recorded answers: right causes, never escalates"
+REPLAY=(env GROQ_API_KEY=replay TRIAGE_PROVIDER=groq TRIAGE_LLM_CACHE=evidence/llm/20261208-groq/cache)
+"${REPLAY[@]}" $TL eval --agent llm --only S06-B S07 S09 S08 S10-A --results /tmp/demo-results | tail -n 8
+
+step "9. Hybrid: the rules decide, the LLM names only what they call unknown (held-out best: 0.622 / 0.555)"
+"${REPLAY[@]}" $TL eval --agent hybrid --only S06-B S07 S09 S08 S10-A --results /tmp/demo-results | tail -n 8
