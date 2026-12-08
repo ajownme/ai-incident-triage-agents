@@ -11,13 +11,22 @@ from triage_agents.agents.providers import CachedChat, OpenAICompatChat, from_en
 
 @pytest.fixture
 def server():
-    state = {"requests": [], "fail_first": 0}
+    state = {"requests": [], "fail_first": 0, "daily": False}
 
     class H(BaseHTTPRequestHandler):
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             state["requests"].append({"path": self.path, "auth": self.headers["Authorization"],
                                       "body": body})
+            if state["daily"]:
+                body = json.dumps([{"error": {"code": 429, "details": [{
+                    "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+                    "violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",
+                                    "quotaValue": "20"}]}]}}]).encode()
+                self.send_response(429)
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if state["fail_first"] > 0:
                 state["fail_first"] -= 1
                 self.send_response(429)
@@ -93,3 +102,18 @@ def test_dotenv_never_overrides(monkeypatch, tmp_path):
     assert os.environ["A_TEST_KEY"] == "from_env" and os.environ["B_TEST_KEY"] == "x"
     assert "EMPTY_TEST_KEY" not in os.environ
     monkeypatch.delenv("B_TEST_KEY")
+
+
+def test_daily_quota_fails_fast_without_retrying(server):
+    from triage_agents.agents.providers import QuotaExhausted
+    server["daily"] = True
+    with pytest.raises(QuotaExhausted, match="PerDay.*limit 20"):
+        OpenAICompatChat(server["url"], "k", "m", backoff_s=0).complete("s", "u")
+    assert len(server["requests"]) == 1
+
+
+def test_cli_eval_smoke(tmp_path):
+    """The CLI imports and runs end to end (a syntax error in cli.py once passed every other test)."""
+    from triage_agents import cli
+    assert cli.main(["eval", "--agent", "rules", "--only", "S01", "--results", str(tmp_path)]) == 0
+    assert (tmp_path / "rules.json").exists()

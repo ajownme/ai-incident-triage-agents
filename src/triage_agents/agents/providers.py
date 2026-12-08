@@ -53,6 +53,7 @@ class OpenAICompatChat:
             "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user}],
         }).encode()
+        t0 = time.monotonic()
         for attempt in range(self.retries + 1):
             req = urllib.request.Request(self.url, data=body, method="POST", headers={
                 "Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"})
@@ -61,11 +62,17 @@ class OpenAICompatChat:
                     data = json.loads(resp.read())
                 break
             except urllib.error.HTTPError as e:
+                raw = e.read().decode(errors="replace")
+                daily = _daily_quota(raw)
+                if daily:   # retrying cannot help, and failed attempts count against the quota
+                    raise QuotaExhausted(f"{self.provider}/{self.model}: {daily}") from None
                 if e.code not in RETRY_STATUS or attempt == self.retries:
-                    detail = e.read()[:300].decode(errors="replace")
-                    raise RuntimeError(f"{self.provider} HTTP {e.code}: {detail}") from None
-                wait = _retry_after(e.headers.get("Retry-After")) or self.backoff_s * 2 ** attempt
+                    raise RuntimeError(f"{self.provider} HTTP {e.code}: {raw[:300]}") from None
+                wait = (_retry_after(e.headers.get("Retry-After")) or _retry_delay(raw)
+                        or self.backoff_s * 2 ** attempt)
                 time.sleep(min(wait, 120.0))
+        self.last = {"latency_s": round(time.monotonic() - t0, 2), "attempts": attempt + 1,
+                     "usage": data.get("usage")}
         choice = (data.get("choices") or [{}])[0]
         return (choice.get("message") or {}).get("content") or ""
 
@@ -97,9 +104,42 @@ class CachedChat:
         text = self.inner.complete(system, user)
         self.misses += 1
         self.dir.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"provider": self.provider, "model": self.model, "text": text}),
-                        encoding="utf-8")
+        path.write_text(json.dumps({"provider": self.provider, "model": self.model, "text": text,
+                                    **getattr(self.inner, "last", {})}), encoding="utf-8")
         return text
+
+
+class QuotaExhausted(RuntimeError):
+    """A per-day quota is used up. Cached answers are kept: re-run after the reset to resume."""
+
+
+def _error_details(raw: str) -> list[dict]:
+    try:
+        body = json.loads(raw)
+    except ValueError:
+        return []
+    body = body[0] if isinstance(body, list) and body else body
+    return ((body or {}).get("error") or {}).get("details") or [] if isinstance(body, dict) else []
+
+
+def _daily_quota(raw: str) -> str | None:
+    """Gemini's QuotaFailure for a per-day limit, as 'quotaId (limit N)', else None."""
+    for d in _error_details(raw):
+        for v in d.get("violations") or []:
+            qid = v.get("quotaId", "")
+            if "PerDay" in qid:
+                return f"{qid} (limit {v.get('quotaValue', '?')}); cached answers are kept, re-run after the reset"
+    return None
+
+
+def _retry_delay(raw: str) -> float | None:
+    for d in _error_details(raw):
+        if str(d.get("@type", "")).endswith("RetryInfo"):
+            try:
+                return float(str(d.get("retryDelay", "")).rstrip("s"))
+            except ValueError:
+                return None
+    return None
 
 
 def _retry_after(v: str | None) -> float | None:

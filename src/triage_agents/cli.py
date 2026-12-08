@@ -156,7 +156,12 @@ def main(argv: list[str] | None = None) -> int:
     r.set_defaults(fn=cmd_redteam)
 
     a = p.parse_args(argv)
-    return a.fn(a)
+    from .agents.providers import QuotaExhausted
+    try:
+        return a.fn(a)
+    except QuotaExhausted as e:     # resumable: answers so far are in the response cache
+        print(f"\nstopped, daily model quota used up: {e}", file=sys.stderr)
+        return 3
 
 
 if __name__ == "__main__":
