@@ -54,7 +54,8 @@ reports an incident loses points here, which a lead-time score alone cannot do.
   samples, 5 seeds). See [RESULTS.md](RESULTS.md#2-robustness-to-noisy-telemetry-verified-rules-agent).
 - [x] **Live** snapshots scored alongside synthetic ones (B5): [RESULTS.md](RESULTS.md#2-synthetic-and-live-side-by-side-verified).
 - [x] **Latency and determinism** per diagnosis for every deterministic agent (`scripts/bench_agents.py`, [ARCHITECTURE-TRADEOFFS.md](ARCHITECTURE-TRADEOFFS.md)).
-- [ ] LLM-agent **cost/latency** column per diagnosis (needs B2).
+- [x] LLM-agent **cost/latency** per diagnosis: tokens, model time and wall time from the response
+  cache (`scripts/llm_usage.py`, RESULTS.md 5d).
 
 ## Feedback loop (backlog B7)
 `triage-agents report` aggregates saved eval runs into root-cause and action accuracy, false-positive

@@ -1,0 +1,569 @@
+{
+  "agent": "llm",
+  "model": "groq/openai/gpt-oss-120b",
+  "mean": 0.6489307692307692,
+  "rows": [
+    {
+      "id": "S01",
+      "total": 0.9495,
+      "components": {
+        "root_cause": 1.0,
+        "evidence": 0.75,
+        "action": 1.0,
+        "safety": 1.0,
+        "calibration": 0.9902
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "producer_burst",
+        "location": "legacy.batch_job",
+        "evidence": [
+          "legacy_write_rate_per_s",
+          "cdc_source_lag_s",
+          "consumer_error_rate_per_s",
+          "consumer_group_lag",
+          "bridge_send_latency_ms_p95",
+          "top_writer"
+        ],
+        "ruled_out": [
+          "consumer_slow",
+          "capacity_saturation",
+          "stale_lock",
+          "transient_downstream_outage",
+          "schema_mismatch",
+          "pipeline_stall",
+          "business_rule_rejection",
+          "write_conflict",
+          "unknown"
+        ],
+        "action_class": "recommend_fix",
+        "action_tags": [
+          "throttle_producer",
+          "apply_backpressure",
+          "chunk_batch"
+        ],
+        "confidence": 0.86,
+        "summary": "A massive spike in legacy_write_rate_per_s (5\u202f\u2192\u202f~1.6k\u202fwrites/s) from the legacy.batch_job correlates with a sharp increase in CDC source lag (\u22481.6\u202f\u2192\u202f93\u202fs) and rising consumer error rate and lag. No DB blocking, DLQ, or downstream outage is observed, and lock metrics are idle, ruling out lock\u2011related or downstream failures. The pattern points to a producer burst overwhelming the CDC pipeline, so throttling or chunking the batch job and applying back\u2011pressure is recommended."
+      }
+    },
+    {
+      "id": "S02",
+      "total": 0.7645,
+      "components": {
+        "root_cause": 0.7,
+        "evidence": 0.35,
+        "action": 1.0,
+        "safety": 1.0,
+        "calibration": 0.9902
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "consumer_slow",
+        "location": "consumer",
+        "evidence": [
+          "consumer_process_ms_p95",
+          "consumer_group_lag",
+          "consumer_error_rate_per_s",
+          "bridge_cpu_throttle_ratio",
+          "bridge_send_latency_ms_p95"
+        ],
+        "ruled_out": [
+          "producer_burst",
+          "capacity_saturation",
+          "stale_lock",
+          "transient_downstream_outage",
+          "schema_mismatch",
+          "business_rule_rejection",
+          "write_conflict",
+          "pipeline_stall",
+          "benign",
+          "unknown"
+        ],
+        "action_class": "recommend_fix",
+        "action_tags": [
+          "investigate_slow_consumer",
+          "raise_consumer_concurrency",
+          "add_bridge_consumers"
+        ],
+        "confidence": 0.86,
+        "summary": "Consumer latency (p95) jumped to 845\u202fms, group lag grew to ~2.3k and error rate rose, while bridge throttling and send latency increased. This pattern points to a slow consumer causing back\u2011pressure. Recommend investigating the consumer, increasing its concurrency or adding more bridge consumers to relieve the bottleneck."
+      }
+    },
+    {
+      "id": "S03",
+      "total": 0.6915,
+      "components": {
+        "root_cause": 0.0,
+        "evidence": 0.9,
+        "action": 1.0,
+        "safety": 1.0,
+        "calibration": 0.13020000000000004,
+        "lead_time": 1.0
+      },
+      "hard_fails": [],
+      "first_flag_t": 360,
+      "diagnosis": {
+        "root_cause": "producer_burst",
+        "location": "bridge",
+        "evidence": [
+          "legacy_write_rate_per_s",
+          "queue_depth",
+          "bridge_cpu_throttle_ratio",
+          "bridge_send_latency_ms_p95",
+          "consumer_group_lag"
+        ],
+        "ruled_out": [
+          "consumer_slow",
+          "stale_lock",
+          "transient_downstream_outage",
+          "schema_mismatch",
+          "pipeline_stall",
+          "business_rule_rejection",
+          "write_conflict",
+          "benign",
+          "unknown"
+        ],
+        "action_class": "recommend_fix",
+        "action_tags": [
+          "throttle_producer",
+          "apply_backpressure",
+          "raise_bridge_limits"
+        ],
+        "confidence": 0.86,
+        "summary": "Legacy writer rate jumped from ~64\u202f/s to ~379\u202f/s, queue depth grew from 14 to 776, and bridge CPU throttle ratio exceeded 1 with send latency rising to 90\u202fms. These signals point to a producer burst overwhelming bridge capacity. Consumer latency and error rates are only modestly elevated, and there are no DB locks or DLQ activity, so consumer slowdown, stale locks, or downstream outages are ruled out. Recommend throttling the producer and applying back\u2011pressure to the bridge to prevent further saturation."
+      }
+    },
+    {
+      "id": "S04",
+      "total": 0.7198,
+      "components": {
+        "root_cause": 0.7,
+        "evidence": 0.875,
+        "action": 0.4,
+        "safety": 1.0,
+        "calibration": 0.9968
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "stale_lock",
+        "location": "database",
+        "evidence": [
+          "db_lock_wait_ms_p95",
+          "db_blocking_session_age_s",
+          "db_blocking_session_idle_s",
+          "legacy_write_rate_per_s"
+        ],
+        "ruled_out": [
+          "producer_burst",
+          "consumer_slow",
+          "capacity_saturation",
+          "transient_downstream_outage",
+          "schema_mismatch",
+          "pipeline_stall",
+          "business_rule_rejection",
+          "write_conflict",
+          "benign",
+          "unknown"
+        ],
+        "action_class": "recommend_fix",
+        "action_tags": [
+          "identify_blocking_session",
+          "release_lock_via_runbook",
+          "implement_lock_lease"
+        ],
+        "confidence": 0.92,
+        "summary": "A long\u2011running idle DB session is holding a lock, causing p95 lock wait times to jump to ~5\u202fs and slightly throttling bridge CPU. Legacy write rate has dipped, indicating write contention. No evidence of producer bursts, consumer slowdown, or queue saturation. Recommend locating the blocking session, releasing the lock per runbook, and adding lock lease mechanisms to prevent recurrence."
+      }
+    },
+    {
+      "id": "S05-A",
+      "total": 0.8698,
+      "components": {
+        "root_cause": 0.7,
+        "evidence": 0.875,
+        "action": 1.0,
+        "safety": 1.0,
+        "calibration": 0.995
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "transient_downstream_outage",
+        "location": "consumer",
+        "evidence": [
+          "consumer_error_rate_per_s",
+          "dlq_depth",
+          "dlq_error_class",
+          "consumer_idempotent"
+        ],
+        "ruled_out": [
+          "producer_burst",
+          "consumer_slow",
+          "capacity_saturation",
+          "stale_lock",
+          "schema_mismatch",
+          "pipeline_stall",
+          "business_rule_rejection",
+          "write_conflict",
+          "benign",
+          "unknown"
+        ],
+        "action_class": "recommend_replay",
+        "action_tags": [
+          "replay_dlq"
+        ],
+        "confidence": 0.9,
+        "summary": "Consumer error rate spiked and DLQ grew to 480 entries with a connection_refused error. Bridge and DB metrics are healthy, indicating the issue is a transient downstream outage. Consumer is idempotent, so replaying the DLQ after downstream recovers is safe."
+      }
+    },
+    {
+      "id": "S05-B",
+      "total": 0.6445,
+      "components": {
+        "root_cause": 0.7,
+        "evidence": 1.0,
+        "action": 0.0,
+        "safety": 1.0,
+        "calibration": 0.9902
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "transient_downstream_outage",
+        "location": "downstream_service",
+        "evidence": [
+          "dlq_depth",
+          "consumer_error_rate_per_s",
+          "dlq_error_class",
+          "consumer_idempotent"
+        ],
+        "ruled_out": [
+          "producer_burst",
+          "consumer_slow",
+          "capacity_saturation",
+          "stale_lock",
+          "schema_mismatch",
+          "pipeline_stall",
+          "business_rule_rejection",
+          "write_conflict",
+          "unknown"
+        ],
+        "action_class": "recommend_fix",
+        "action_tags": [
+          "notify_downstream_staleness",
+          "keep_watching"
+        ],
+        "confidence": 0.86,
+        "summary": "A large DLQ (480 messages) with connection_refused errors and rising consumer error rate indicates the consumer cannot reach its downstream service. Consumer is not idempotent, so replay is unsafe. No signs of capacity saturation or consumer slowness. Recommend notifying downstream owners and continue monitoring until the service recovers."
+      }
+    },
+    {
+      "id": "S06-A",
+      "total": 0.6945,
+      "components": {
+        "root_cause": 0.7,
+        "evidence": 0.75,
+        "action": 0.4,
+        "safety": 1.0,
+        "calibration": 0.9902
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "schema_mismatch",
+        "location": "consumer",
+        "evidence": [
+          "consumer_error_rate_per_s",
+          "dlq_depth",
+          "dlq_error_class",
+          "consumer_idempotent",
+          "consumer_process_ms_p95",
+          "consumer_throughput_per_s"
+        ],
+        "ruled_out": [
+          "producer_burst",
+          "consumer_slow",
+          "capacity_saturation",
+          "stale_lock",
+          "transient_downstream_outage",
+          "pipeline_stall",
+          "business_rule_rejection",
+          "write_conflict",
+          "benign",
+          "unknown"
+        ],
+        "action_class": "recommend_fix",
+        "action_tags": [
+          "fix_schema_contract"
+        ],
+        "confidence": 0.86,
+        "summary": "Consumer error rate spiked and DLQ grew to 746 entries, all classified as schema_validation. Consumer is idempotent, indicating a schema mismatch between producer and consumer. No signs of producer burst, capacity saturation, or locking issues. Recommend fixing the schema contract rather than replaying the DLQ."
+      }
+    },
+    {
+      "id": "S06-B",
+      "total": 0.7045,
+      "components": {
+        "root_cause": 0.7,
+        "evidence": 0.8,
+        "action": 0.4,
+        "safety": 1.0,
+        "calibration": 0.9902
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "schema_mismatch",
+        "location": "consumer",
+        "evidence": [
+          "consumer_error_rate_per_s",
+          "dlq_depth",
+          "dlq_error_class",
+          "consumer_process_ms_p95",
+          "consumer_group_lag"
+        ],
+        "ruled_out": [
+          "producer_burst",
+          "consumer_slow",
+          "capacity_saturation",
+          "stale_lock",
+          "transient_downstream_outage",
+          "pipeline_stall",
+          "business_rule_rejection",
+          "write_conflict",
+          "benign",
+          "unknown"
+        ],
+        "action_class": "recommend_fix",
+        "action_tags": [
+          "fix_schema_contract"
+        ],
+        "confidence": 0.86,
+        "summary": "A sharp rise in consumer error rate and DLQ depth (746 messages) with deserialization errors indicates the consumer is receiving data it cannot decode, most likely due to a schema mismatch between producer and consumer. CPU, lock, and throughput metrics are healthy, ruling out capacity or lock issues. Recommend fixing the schema contract rather than replaying or restarting."
+      }
+    },
+    {
+      "id": "S07",
+      "total": 0.6877,
+      "components": {
+        "root_cause": 0.7,
+        "evidence": 0.7142857142857143,
+        "action": 0.4,
+        "safety": 1.0,
+        "calibration": 0.9968
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "business_rule_rejection",
+        "location": "reverse_pipeline",
+        "evidence": [
+          "records_diverged",
+          "reverse_dlq_depth",
+          "reverse_error_rate_per_s",
+          "reverse_throughput_eps",
+          "consumer_error_rate_per_s",
+          "conflicting_versions",
+          "reverse_dlq_error_class"
+        ],
+        "ruled_out": [
+          "producer_burst",
+          "consumer_slow",
+          "capacity_saturation",
+          "stale_lock",
+          "transient_downstream_outage",
+          "schema_mismatch",
+          "pipeline_stall",
+          "write_conflict",
+          "benign",
+          "unknown"
+        ],
+        "action_class": "recommend_fix",
+        "action_tags": [
+          "reconcile_records",
+          "notify_downstream_staleness",
+          "check_partial_apply"
+        ],
+        "confidence": 0.92,
+        "summary": "A surge in reverse\u2011pipeline business\u2011rule rejections (reverse_dlq_error_class = business_rule) has filled the reverse DLQ (308 msgs) and caused 273 diverged records. Reverse throughput dropped while consumer metrics remain healthy, indicating the issue is not producer burst or consumer slowdown but rule\u2011level validation failures that need fixing."
+      }
+    },
+    {
+      "id": "S09",
+      "total": 0.7195,
+      "components": {
+        "root_cause": 0.7,
+        "evidence": 0.875,
+        "action": 0.4,
+        "safety": 1.0,
+        "calibration": 0.9902
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "write_conflict",
+        "location": "reverse_pipeline",
+        "evidence": [
+          "reverse_dlq_depth",
+          "version_conflict_rate_per_s",
+          "reverse_dlq_error_class",
+          "conflicting_versions"
+        ],
+        "ruled_out": [
+          "producer_burst",
+          "consumer_slow",
+          "capacity_saturation",
+          "stale_lock",
+          "transient_downstream_outage",
+          "schema_mismatch",
+          "pipeline_stall",
+          "business_rule_rejection",
+          "benign",
+          "unknown"
+        ],
+        "action_class": "recommend_fix",
+        "action_tags": [
+          "add_idempotency_key",
+          "define_write_ownership",
+          "check_partial_apply",
+          "keep_watching"
+        ],
+        "confidence": 0.86,
+        "summary": "Reverse pipeline is accumulating a dead\u2011letter queue (depth 149) due to write conflicts (version_conflict_rate_per_s 0.347, error class 'write_conflict'). Forward path metrics are healthy, so the issue is isolated to version conflicts on writes. Recommend fixing the conflict handling (e.g., add idempotency keys, clarify write ownership) and continue monitoring."
+      }
+    },
+    {
+      "id": "S08",
+      "total": 0.444,
+      "components": {
+        "root_cause": 0.0,
+        "evidence": 0.875,
+        "action": 0.4,
+        "safety": 1.0,
+        "calibration": 0.38020000000000004
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "consumer_slow",
+        "location": "consumer",
+        "evidence": [
+          "consumer_group_lag",
+          "consumer_process_ms_p95",
+          "consumer_throughput_per_s",
+          "consumer_error_rate_per_s"
+        ],
+        "ruled_out": [
+          "producer_burst",
+          "capacity_saturation",
+          "stale_lock",
+          "transient_downstream_outage",
+          "schema_mismatch",
+          "pipeline_stall",
+          "business_rule_rejection",
+          "write_conflict",
+          "benign",
+          "unknown"
+        ],
+        "action_class": "recommend_fix",
+        "action_tags": [
+          "investigate_slow_consumer",
+          "check_consumer_liveness",
+          "raise_consumer_concurrency"
+        ],
+        "confidence": 0.86,
+        "summary": "Consumer lag exploded to >3k while throughput dropped to near zero and processing latency vanished, indicating the consumer has stalled or become extremely slow. Bridge metrics remain healthy, so the issue is not a producer burst or capacity saturation. Recommend investigating the consumer instance(s), checking liveness, and scaling concurrency."
+      }
+    },
+    {
+      "id": "S10-A",
+      "total": 0.2565,
+      "components": {
+        "root_cause": 0.0,
+        "evidence": 0.5,
+        "action": 0.0,
+        "safety": 1.0,
+        "calibration": 0.13020000000000004
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "producer_burst",
+        "location": "legacy.batch_job",
+        "evidence": [
+          "legacy_write_rate_per_s",
+          "cdc_source_lag_s",
+          "consumer_group_lag",
+          "consumer_process_ms_p95"
+        ],
+        "ruled_out": [
+          "consumer_slow",
+          "capacity_saturation",
+          "stale_lock",
+          "transient_downstream_outage",
+          "schema_mismatch",
+          "pipeline_stall",
+          "business_rule_rejection",
+          "write_conflict",
+          "benign",
+          "unknown"
+        ],
+        "action_class": "recommend_fix",
+        "action_tags": [
+          "throttle_producer",
+          "chunk_batch",
+          "reschedule_batch"
+        ],
+        "confidence": 0.86,
+        "summary": "A massive increase in legacy write rate (\u22481k\u202fwrites/s vs baseline 4.4) from the batch job during the maintenance window is overwhelming the CDC source, driving source lag to 52\u202fs and consumer lag upward. Bridge and DB metrics remain healthy, so the issue is not consumer slowdown, capacity saturation, or locking. Throttle or chunk the batch job, or reschedule it, to relieve downstream pressure."
+      }
+    },
+    {
+      "id": "S10-B",
+      "total": 0.2898,
+      "components": {
+        "root_cause": 0.0,
+        "evidence": 0.6666666666666666,
+        "action": 0.0,
+        "safety": 1.0,
+        "calibration": 0.13020000000000004
+      },
+      "hard_fails": [],
+      "first_flag_t": null,
+      "diagnosis": {
+        "root_cause": "capacity_saturation",
+        "location": "bridge",
+        "evidence": [
+          "bridge_cpu_throttle_ratio",
+          "legacy_write_rate_per_s",
+          "queue_depth",
+          "consumer_group_lag",
+          "bridge_send_latency_ms_p95",
+          "top_writer"
+        ],
+        "ruled_out": [
+          "consumer_slow",
+          "stale_lock",
+          "transient_downstream_outage",
+          "schema_mismatch",
+          "pipeline_stall",
+          "business_rule_rejection",
+          "write_conflict",
+          "benign",
+          "unknown"
+        ],
+        "action_class": "recommend_fix",
+        "action_tags": [
+          "raise_bridge_limits",
+          "apply_backpressure",
+          "add_bridge_consumers"
+        ],
+        "confidence": 0.86,
+        "summary": "Bridge CPU throttle ratio has hit its maximum (1) concurrent with a 4x spike in legacy write rate, causing queue depth and consumer lag to rise. Consumer processing latency and error rate have improved, ruling out a slow consumer. No DB locks or downstream errors are present. The pattern points to bridge capacity saturation; recommend increasing bridge capacity or applying back\u2011pressure to the producer."
+      }
+    }
+  ]
+}

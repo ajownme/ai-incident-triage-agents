@@ -14,8 +14,8 @@ Code: [`src/triage_agents/agents/multi.py`](../src/triage_agents/agents/multi.py
 ## Design: change the architecture, hold the knowledge fixed
 
 A comparison is only fair if the knowledge is the same, so that any difference comes from the
-architecture. The agents in this repo are deterministic, and no API key is available for LLM
-specialists (backlog B2). That made the controlled version possible.
+architecture. The agents in this repo are deterministic, and when this was built no API key was
+available for LLM specialists (backlog B2). That made the controlled version possible.
 
 | Agent | Role | Knowledge |
 |---|---|---|
@@ -81,5 +81,5 @@ Per scenario, the changes against rules-v2 are:
    ties are likely. It would need scenarios with real cascades, such as a burst that later
    saturates the bridge.
 4. **Where multi-agent could still win: LLM specialists** with narrower prompts and the coordinator
-   as a reviewer. That needs an API key (B2) and has to beat this deterministic version on the
-   same held-out split.
+   as a reviewer. A single LLM now has scores (RESULTS.md 5d: better causes, no escalation),
+   so LLM specialists are testable; they have to beat this deterministic version on fresh data.

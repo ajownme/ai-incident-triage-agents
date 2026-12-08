@@ -34,5 +34,6 @@ Python 3.11+. `pytest -q` must stay green. CI: `.github/workflows/ci.yml`.
 
 ## Current focus
 A1-A3 are done (docs/MULTI-AGENT.md, REDTEAM.md, ARCHITECTURE-TRADEOFFS.md). Next in
-`docs/BACKLOG.md`: B2 (the real LLM run; needs a free `GEMINI_API_KEY` in `.env`), watch mode, live replay.
+`docs/BACKLOG.md`: B2 is done (RESULTS.md 5d); next B2b (LLM follow-ups), watch mode, live replay.
+LLM runs need a key in `.env` (`GROQ_API_KEY`, `TRIAGE_PROVIDER=groq`); never commit `.env`.
 Keep rules-v2 and the multi agent's anomaly threshold unchanged: both are baselines now.

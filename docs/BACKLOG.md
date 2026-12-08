@@ -27,17 +27,21 @@ match. Pipeline items (live stack, fault injector, recording) moved to
       all from escalating unexplained anomalies; costs a false page. `false_page_rate` added to the
       report.
 - [x] **A3. Architecture trade-offs** (2026-12-07): docs/ARCHITECTURE-TRADEOFFS.md, latency and
-      determinism from `scripts/bench_agents.py`. The LLM column is not measured.
+      determinism from `scripts/bench_agents.py`. LLM column filled by B2 (2026-12-08).
 
 ## Next
-- [ ] **B2. LLM agent, real run.** Provider layer done (`agents/providers.py`): Gemini API free
-      tier by default (`gemini-4-hydrogen`, the strongest free model in Dec 2026), any
-      OpenAI-compatible endpoint, or Anthropic. Needs a free `GEMINI_API_KEY` in `.env`. Answers
-      are cached; spread runs need `TRIAGE_LLM_CACHE=off`.
-      k >= 5 runs per scenario, report mean and spread, plus cost and latency per diagnosis.
-      Include the red-team payloads (A2-1, A2-11): how often does a real model obey them? The bar
-      to beat on held-out is `multi`, 0.486 / 0.450. Then try LLM specialists in the multi agent,
-      and the LLM only where the rules say "unknown" (ARCHITECTURE-TRADEOFFS.md recommendation 2).
+- [x] **B2. LLM agent, real run** (2026-12-08). `openai/gpt-oss-120b` on Groq's free tier
+      (Gemini's free tier, 20 requests/day per model, could not carry a full eval). Held-out
+      0.542-0.561 / 0.496 beats `multi`'s 0.486 / 0.450 on mean and root cause; action class 0
+      (never escalates). Obeyed 1 of 9 planted instructions, replayed 0. RESULTS.md 5d,
+      REDTEAM.md "A real model", evidence/llm/.
+- [ ] **B2b. LLM follow-ups.**
+      - Prompt v2: give the component names (the location gap) and the escalation rule. Found
+        after seeing held-out scores, so score v2 on a fresh dataset, not on v1.1.
+      - Hybrid: rules decide, the LLM names the cause only where the rules say "unknown"
+        (ARCHITECTURE-TRADEOFFS.md recommendation 2).
+      - Spread: k >= 5 live runs; probe obey rate over k runs; a second model (Gemini when its
+        quota allows, or another provider).
 - [ ] **Change-calendar specialist** reading the `maintenance_window` fact. Not added in A1 because
       S10-A is held out and would be fitted; test it on a new dataset with fresh benign controls.
 - [ ] **Cascading-incident scenarios** (for example a burst that later saturates the bridge), so

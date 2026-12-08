@@ -33,7 +33,7 @@ Everything is synthetic: no real company code, data or architecture.
 | `rules` v1 (written from synthetic data) | 0.950 / 0.815 | 0.312 / 0.301 | 2 of 2 |
 | `rules-v2` (two rules rewritten from live data) | **1.000 / 0.995** | 0.393 / 0.314 | 2 of 2 |
 | `multi` (rules-v2's checks as specialists + anomaly specialist + coordinator) | 1.000 / 0.995 | **0.486 / 0.450** | 2 of 2, and pages a human on both |
-| `llm` | not measured (needs an API key) | | |
+| `llm`: `openai/gpt-oss-120b`, one prompt (4 synthetic runs, 1 live) | 0.725-0.773 / 0.774 | **0.542-0.561 / 0.496** | 2 of 2; never escalates |
 
 What the numbers say:
 - **Rules score high on the incidents their author had in mind and poorly on the ones they
@@ -72,7 +72,7 @@ What the numbers say:
 | what an attacker can and cannot make it do | [docs/REDTEAM.md](docs/REDTEAM.md) |
 | rules vs multi-agent vs LLM: accuracy, latency, determinism, failure modes | [docs/ARCHITECTURE-TRADEOFFS.md](docs/ARCHITECTURE-TRADEOFFS.md) |
 | design decisions | [docs/DECISIONS.md](docs/DECISIONS.md) |
-| what's next: the real LLM run, watch mode, live replay | [docs/BACKLOG.md](docs/BACKLOG.md) |
+| what's next: LLM follow-ups (prompt v2, hybrid), watch mode, live replay | [docs/BACKLOG.md](docs/BACKLOG.md) |
 
 ## Quickstart (no Docker, no API key, ~1 minute)
 
@@ -91,9 +91,11 @@ triage-agents redteam                    # 13 attacks, which layer catches each
 bash scripts/demo.sh                     # the whole story in ~2 minutes
 ```
 
-LLM agent: put a free Gemini API key in `.env` as `GEMINI_API_KEY` (see `.env.example`; Groq,
-OpenRouter, Ollama or Anthropic also work), then `triage-agents eval --agent llm`. It is tested
-with fake clients only so far, and no LLM numbers are claimed.
+LLM agent: put a free Groq key in `.env` as `GROQ_API_KEY` with `TRIAGE_PROVIDER=groq` (see
+`.env.example`; Gemini, OpenRouter, Ollama or Anthropic also work), then
+`triage-agents eval --agent llm`. Measured results for `openai/gpt-oss-120b`:
+[docs/RESULTS.md](docs/RESULTS.md) 5d. To replay that run offline with no key, see
+[`evidence/llm/20261208-groq/`](evidence/llm/20261208-groq/README.md).
 
 ## Layout
 

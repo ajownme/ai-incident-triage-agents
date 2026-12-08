@@ -62,7 +62,9 @@ class OpenAICompatChat:
         t0 = time.monotonic()
         for attempt in range(self.retries + 1):
             req = urllib.request.Request(self.url, data=body, method="POST", headers={
-                "Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"})
+                "Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}",
+                # Groq's Cloudflare front rejects urllib's default agent (HTTP 403, code 1010)
+                "User-Agent": "triage-agents/0.1"})
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
                     data = json.loads(resp.read())

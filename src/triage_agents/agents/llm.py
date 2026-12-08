@@ -1,8 +1,8 @@
 """LLM triage agent (tier 2: diagnose + recommend; read-only by construction).
 
 The model comes from agents/providers.py: Gemini's free tier by default (GEMINI_API_KEY), any
-OpenAI-compatible endpoint, or Anthropic. UNVERIFIED until results/llm*.json exist from a real run:
-`make eval-llm`, see docs/RESULTS.md.
+OpenAI-compatible endpoint, or Anthropic. Verified against one real model on 2026-12-08
+(openai/gpt-oss-120b on Groq): docs/RESULTS.md section 5d, evidence/llm/.
 """
 from __future__ import annotations
 
