@@ -11,13 +11,17 @@ from triage_agents.agents.providers import CachedChat, OpenAICompatChat, from_en
 
 @pytest.fixture
 def server():
-    state = {"requests": [], "fail_first": 0, "daily": False}
+    state = {"requests": [], "fail_first": 0, "daily": False, "slow_first": 0}
 
     class H(BaseHTTPRequestHandler):
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             state["requests"].append({"path": self.path, "auth": self.headers["Authorization"],
                                       "body": body})
+            if state["slow_first"] > 0:
+                state["slow_first"] -= 1
+                import time
+                time.sleep(1.0)
             if state["daily"]:
                 body = json.dumps([{"error": {"code": 429, "details": [{
                     "@type": "type.googleapis.com/google.rpc.QuotaFailure",
@@ -117,3 +121,9 @@ def test_cli_eval_smoke(tmp_path):
     from triage_agents import cli
     assert cli.main(["eval", "--agent", "rules", "--only", "S01", "--results", str(tmp_path)]) == 0
     assert (tmp_path / "rules.json").exists()
+
+
+def test_timeout_is_retried(server):
+    server["slow_first"] = 1
+    chat = OpenAICompatChat(server["url"], "k", "m", backoff_s=0, timeout_s=0.3)
+    assert chat.complete("s", "u") and chat.last["attempts"] == 2

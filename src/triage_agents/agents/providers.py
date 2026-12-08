@@ -41,7 +41,7 @@ class OpenAICompatChat:
 
     def __init__(self, base_url: str, api_key: str, model: str, provider: str = "openai",
                  max_tokens: int = 8192, retries: int = 6, backoff_s: float = 2.0,
-                 timeout_s: float = 120.0):
+                 timeout_s: float = 300.0):
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.api_key, self.model, self.provider = api_key, model, provider
         self.max_tokens, self.retries, self.backoff_s, self.timeout_s = \
@@ -71,6 +71,10 @@ class OpenAICompatChat:
                 wait = (_retry_after(e.headers.get("Retry-After")) or _retry_delay(raw)
                         or self.backoff_s * 2 ** attempt)
                 time.sleep(min(wait, 120.0))
+            except (TimeoutError, urllib.error.URLError) as e:   # overloaded free tier: slow
+                if attempt == self.retries:
+                    raise RuntimeError(f"{self.provider}: {e}") from None
+                time.sleep(self.backoff_s * 2 ** attempt)
         self.last = {"latency_s": round(time.monotonic() - t0, 2), "attempts": attempt + 1,
                      "usage": data.get("usage")}
         choice = (data.get("choices") or [{}])[0]
